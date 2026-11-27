@@ -22,8 +22,12 @@ export const PALETTE = {
   snow: 0xffffff,
   dirt: 0xd9b77a,
   fog: 0xbfe6ff,
+  water: 0x3fb8e8,
 } as const;
 
 export const TERRAIN_SIZE = 2048;
 export const TILE_SIZE = 256;
 export const TERRAIN_CENTER = { x: 64, z: 320 } as const;
+
+/** One water level for the lake, river and pond (the road at the river crossing is about 0 m). */
+export const WATER_LEVEL = -4;
