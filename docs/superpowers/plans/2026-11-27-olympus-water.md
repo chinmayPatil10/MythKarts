@@ -1,6 +1,6 @@
 # Olympus Water and Bridge Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A lake in the middle of the Olympus loop, a river from it running under the road about 90 m after the start line into a pond, and a Toybox bridge carrying the road over the river.
 
@@ -19,6 +19,11 @@
 - Bridge: orange `PALETTE.orange` side girders, white railings, cream `#FFF7E6` piers and abutments; about 4 m from deck to water.
 - Draw-call budget still ≤ 150 (water +1, bridge ≤ 3); world build still ≤ 1.5 s.
 - No water anywhere except the lake, river and pond. Nothing scattered under water. Terrain never above the road, including at the bridge ends.
+
+## Review
+
+- Code review is always done with the `/code-review` skill. This replaces any other code reviewer, including reviewer subagents.
+- The owner reviews the UI: how it looks and plays.
 
 ## Review Focus
 

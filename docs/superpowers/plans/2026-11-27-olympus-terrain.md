@@ -1,6 +1,6 @@
 # Olympus Terrain and Track Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A browser scene of the first Myth Karts track: a closed 2.5–3 km Olympus road climbing from a valley to a summit temple through large, realistic-scale, Toybox-styled terrain, viewable with a race-speed "track tour" camera and a free-fly camera.
 
@@ -23,6 +23,11 @@
 - Runtime budget: ≤ 150 draw calls, pixel ratio capped at 1.5, one shadow-casting light with a 2048 shadow map.
 - No runtime network requests except Google Fonts (artifact page policy); everything else is bundled.
 - No banked turns in this plan (spec mentions them; deferred to the driving plan because banking changes how the terrain is carved).
+
+## Review
+
+- Code review is always done with the `/code-review` skill. This replaces any other code reviewer, including reviewer subagents.
+- The owner reviews the UI: how it looks and plays.
 
 ## Review Focus
 
