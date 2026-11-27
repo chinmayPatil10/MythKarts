@@ -5,7 +5,7 @@ import { buildRoadField } from '../src/terrain/roadField';
 import { buildHeightField } from '../src/terrain/heightField';
 import { buildTileGeometry, colourFor, pickSegments } from '../src/terrain/tileGeometry';
 import { TerrainTiles } from '../src/terrain/terrainTiles';
-import { WORLD_SEED, TERRAIN_CENTER, TILE_SIZE } from '../src/config';
+import { WORLD_SEED, TERRAIN_CENTER, TILE_SIZE, WATER_LEVEL } from '../src/config';
 
 const track = buildTrack(OLYMPUS_POINTS), road = buildRoadField(track), h = buildHeightField(road, WORLD_SEED);
 
@@ -45,6 +45,7 @@ test('colour rules', () => {
   expect(colourFor(20, 0.1, 500, 0.5).getHexString()).toBe('6cc551');
   expect(colourFor(20, 0.1, 500, 0).getHexString()).toBe('7bd35a');
 });
+test('shores are sand', () => { expect(colourFor(WATER_LEVEL + 0.5, 0.1, 500, 0).getHexString()).toBe('d9b77a'); });
 test('a 64-segment tile builds in under 60 ms', () => {
   const t0 = performance.now(); buildTileGeometry(h, road, 0, 0, 256, 64); expect(performance.now() - t0).toBeLessThan(60);
 });

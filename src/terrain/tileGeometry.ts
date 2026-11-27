@@ -1,11 +1,13 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
-import { PALETTE, ROAD_HALF_WIDTH } from '../config';
+import { PALETTE, ROAD_HALF_WIDTH, WATER_LEVEL } from '../config';
 import type { HeightField } from './heightField';
 import type { RoadField } from './roadField';
 
 export const SKIRT_DEPTH = 4;
 const SNOW_LINE = 200;
 const ROCK_SLOPE = 0.7;
+/** Shores and lake beds below this are sand. */
+const SAND_LINE = WATER_LEVEL + 1.2;
 
 const COLOURS = {
   dirt: new Color().setHex(PALETTE.dirt),
@@ -18,6 +20,7 @@ const COLOURS = {
 /** Terrain colour rules, first match wins. Returns a shared Color: copy it before mutating. */
 export function colourFor(height: number, slope: number, roadDist: number, noise: number): Color {
   if (roadDist < ROAD_HALF_WIDTH + 6) return COLOURS.dirt;
+  if (height < SAND_LINE) return COLOURS.dirt;
   if (height > SNOW_LINE) return COLOURS.snow;
   if (slope > ROCK_SLOPE) return COLOURS.rock;
   if (noise > 0.2) return COLOURS.grassDark;

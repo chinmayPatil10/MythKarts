@@ -4,7 +4,7 @@ import {
   SRGBColorSpace, Texture, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CURB_WIDTH, PALETTE, ROAD_HALF_WIDTH } from '../config';
+import { CURB_WIDTH, PALETTE, ROAD_HALF_WIDTH, WATER_LEVEL } from '../config';
 import { mulberry32 } from '../core/random';
 import type { HeightField } from '../terrain/heightField';
 import type { RoadField } from '../terrain/roadField';
@@ -12,8 +12,8 @@ import { OLYMPUS_POINTS, SUMMIT_POINT_INDEX } from '../track/olympus';
 import type { TrackModel } from '../track/trackModel';
 import { scatter, type Placement } from './scatter';
 
-export const TREE_RULES = { minRoadDist: ROAD_HALF_WIDTH + 8, maxSlope: 0.5, maxHeight: 180 };
-export const ROCK_RULES = { minRoadDist: ROAD_HALF_WIDTH + 4, maxSlope: 2, maxHeight: 400 };
+export const TREE_RULES = { minRoadDist: ROAD_HALF_WIDTH + 8, maxSlope: 0.5, maxHeight: 180, minHeight: WATER_LEVEL + 2 };
+export const ROCK_RULES = { minRoadDist: ROAD_HALF_WIDTH + 4, maxSlope: 2, maxHeight: 400, minHeight: WATER_LEVEL + 0.5 };
 const TREE_COUNT = 1500, ROCK_COUNT = 300;
 const TEMPLE_SCALE = 1.5;
 

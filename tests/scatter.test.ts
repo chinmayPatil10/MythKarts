@@ -4,16 +4,22 @@ import { OLYMPUS_POINTS, SUMMIT_POINT_INDEX } from '../src/track/olympus';
 import { buildRoadField } from '../src/terrain/roadField';
 import { buildHeightField } from '../src/terrain/heightField';
 import { scatter } from '../src/scenery/scatter';
-import { createProps } from '../src/scenery/props';
+import { createProps, TREE_RULES, ROCK_RULES } from '../src/scenery/props';
 import { mulberry32 } from '../src/core/random';
-import { WORLD_SEED, ROAD_HALF_WIDTH, CURB_WIDTH } from '../src/config';
+import { WORLD_SEED, ROAD_HALF_WIDTH, CURB_WIDTH, WATER_LEVEL } from '../src/config';
 
 const track = buildTrack(OLYMPUS_POINTS), road = buildRoadField(track), h = buildHeightField(road, WORLD_SEED);
-const trees = scatter(h, road, mulberry32(WORLD_SEED), 1500, { minRoadDist: ROAD_HALF_WIDTH + 8, maxSlope: 0.5, maxHeight: 180 });
+const trees = scatter(h, road, mulberry32(WORLD_SEED), 1500, TREE_RULES);
 test('places most of what was asked', () => { expect(trees.length).toBeGreaterThan(1200); });
 test('never on or beside the road, never on cliffs or snow', () => {
   for (const t of trees) { expect(road.distance(t.x, t.z)).toBeGreaterThanOrEqual(ROAD_HALF_WIDTH + 8);
     expect(h.slopeAt(t.x, t.z)).toBeLessThanOrEqual(0.5); expect(t.y).toBeLessThanOrEqual(180); }
+});
+test('no tree or rock stands in or at the edge of the water', () => {
+  for (const t of trees) expect(t.y).toBeGreaterThanOrEqual(WATER_LEVEL + 2);
+  const rocks = scatter(h, road, mulberry32(2), 300, ROCK_RULES);
+  expect(rocks.length).toBeGreaterThan(200);
+  for (const r of rocks) expect(r.y).toBeGreaterThanOrEqual(WATER_LEVEL + 0.5);
 });
 test('placements sit on the ground', () => {
   for (const t of trees.slice(0, 50)) expect(t.y).toBeCloseTo(h.heightAt(t.x, t.z), 5);

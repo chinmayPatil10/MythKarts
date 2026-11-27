@@ -3,7 +3,7 @@ import type { HeightField } from '../terrain/heightField';
 import type { RoadField } from '../terrain/roadField';
 
 export type Placement = { x: number; y: number; z: number; scale: number; rotY: number };
-export type ScatterRules = { minRoadDist: number; maxSlope: number; maxHeight: number };
+export type ScatterRules = { minRoadDist: number; maxSlope: number; maxHeight: number; minHeight?: number };
 
 /**
  * Deterministic rejection sampling over the terrain square. Gives up after
@@ -17,7 +17,7 @@ export function scatter(h: HeightField, road: RoadField, rng: () => number, coun
     const scale = 0.7 + rng() * 0.8, rotY = rng() * Math.PI * 2; // drawn every try so the sequence stays stable
     if (road.distance(x, z) < rules.minRoadDist) continue;
     const y = h.heightAt(x, z);
-    if (y > rules.maxHeight) continue;
+    if (y > rules.maxHeight || y < (rules.minHeight ?? -Infinity)) continue;
     if (h.slopeAt(x, z) > rules.maxSlope) continue;
     out.push({ x, y, z, scale, rotY });
   }
