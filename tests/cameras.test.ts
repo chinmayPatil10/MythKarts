@@ -5,7 +5,8 @@ import { buildRoadField } from '../src/terrain/roadField';
 import { buildHeightField } from '../src/terrain/heightField';
 import { tourPose, clampAboveGround, resizeViewport, FlyCamera } from '../src/viewer/cameras';
 import { formatLap } from '../src/viewer/hud';
-import { WORLD_SEED, TOUR_SPEED, CAMERA_DISTANCE } from '../src/config';
+import { buildWater, bridgeSpan } from '../src/terrain/water';
+import { WORLD_SEED, TOUR_SPEED, CAMERA_DISTANCE, WATER_LEVEL } from '../src/config';
 
 const track = buildTrack(OLYMPUS_POINTS), h = buildHeightField(buildRoadField(track), WORLD_SEED);
 
@@ -60,4 +61,15 @@ test('fly camera moves faster with Shift', () => {
 test('lap time formatting', () => {
   expect(formatLap(74.6)).toBe('1:14.60');
   expect(formatLap(5.25)).toBe('0:05.25');
+});
+
+test('camera over the lake stays above the water', () => {
+  const p = clampAboveGround(new Vector3(40, -20, 300), h); expect(p.y).toBeCloseTo(WATER_LEVEL + 2, 5);
+});
+test('tour camera crossing the bridge rides above the railings', () => {
+  const span = bridgeSpan(track, buildWater(WORLD_SEED));
+  for (let d = track.samples[span.start].dist - 20; d < track.samples[span.end].dist + 20; d += 1) {
+    const p = tourPose(track, h, (d + CAMERA_DISTANCE) / TOUR_SPEED).position, road = track.pointAt(d); // camera rides 14 m behind
+    expect(p.y).toBeGreaterThan(road.y + 1.1 + 1);
+  }
 });

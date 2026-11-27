@@ -67,6 +67,7 @@ function start(r: WebGLRenderer) {
     }
     world.tiles.update(camera.position);
     world.followSun(target);
+    world.tick(dt);
     r.render(scene, camera);
 
     if (!loadMs) loadMs = performance.now(); // page start → first frame

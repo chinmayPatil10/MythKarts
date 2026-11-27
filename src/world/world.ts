@@ -5,6 +5,9 @@ import { PALETTE, SHADOW_MAP_SIZE, WORLD_SEED } from '../config';
 import { createProps } from '../scenery/props';
 import { buildHeightField, type HeightField } from '../terrain/heightField';
 import { buildRoadField, type RoadField } from '../terrain/roadField';
+import { buildWater, type WaterModel } from '../terrain/water';
+import { createBridge } from '../track/bridgeMesh';
+import { createWaterSurface } from './waterMesh';
 import { TerrainTiles } from '../terrain/terrainTiles';
 import { OLYMPUS_POINTS } from '../track/olympus';
 import { createRoadMeshes } from '../track/roadMesh';
@@ -14,11 +17,14 @@ export type World = {
   track: TrackModel;
   heights: HeightField;
   road: RoadField;
+  water: WaterModel;
   tiles: TerrainTiles;
   /** Time to build every world mesh, in ms. */
   buildMs: number;
   /** Moves the shadow-casting sun so its shadow box covers `target`. */
   followSun(target: Vector3): void;
+  /** Per-frame animation (water ripples). */
+  tick(dt: number): void;
 };
 
 const SUN_OFFSET = new Vector3(120, 180, 60);
@@ -31,11 +37,16 @@ export function buildWorld(scene: Scene): World {
 
   const track = buildTrack(OLYMPUS_POINTS);
   const road = buildRoadField(track);
-  const heights = buildHeightField(road, WORLD_SEED);
+  const water = buildWater(WORLD_SEED);
+  const heights = buildHeightField(road, WORLD_SEED, water);
 
   const terrainMat = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
   const tiles = new TerrainTiles(heights, road, terrainMat);
-  scene.add(tiles.group, createRoadMeshes(track), createProps(track, heights, road, WORLD_SEED));
+  const waterSurface = createWaterSurface();
+  scene.add(
+    tiles.group, createRoadMeshes(track), createBridge(track, heights, water), waterSurface.mesh,
+    createProps(track, heights, road, WORLD_SEED),
+  );
 
   scene.add(new HemisphereLight(0xe8f6ff, 0x5fa34a, 1.4));
   const sun = new DirectionalLight(0xfff4da, 2.2);
@@ -47,11 +58,12 @@ export function buildWorld(scene: Scene): World {
   scene.add(sun, sun.target);
 
   return {
-    track, heights, road, tiles,
+    track, heights, road, water, tiles,
     buildMs: performance.now() - t0,
     followSun(target) {
       sun.target.position.copy(target);
       sun.position.copy(target).add(SUN_OFFSET);
     },
+    tick: (dt) => waterSurface.tick(dt),
   };
 }

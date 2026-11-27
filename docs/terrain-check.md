@@ -11,7 +11,7 @@ Please note these on your work laptop:
 |---|---|---|
 | Load time | HUD "Load" | about 10 s or less (measured in the cloud: 0.8–1 s) |
 | Frame rate in tour mode | HUD "FPS" | 60; 30 at the very least |
-| Draw calls | HUD "Draw calls" | 150 or fewer (measured: 26–49) |
+| Draw calls | HUD "Draw calls" | 150 or fewer (measured: 29–49) |
 | Lap time | HUD lap timer, tour mode | 65–80 s (the loop is 2835 m: 74.6 s at 38 m/s) |
 | Scale | your eyes | Does a 2.8 km climb to a 98 m summit feel big enough? Are the hills too grey? |
 
@@ -20,6 +20,9 @@ Also worth a look:
 - The road is continuous and no grass pokes through it, including at the summit and the hairpins.
 - The summit temple stands beside the road at the top.
 - Snowy mountains ring the valley on the horizon.
+- The lake sits in the middle of the loop; the river runs south from it, under the bridge about 60–130 m after the start line, into a pond. In tour mode you cross the bridge about 2–3 s into the lap.
+- At the bridge ends no grass or sand pokes through the road, and nothing floats or sinks at the girders.
+- In fly mode you can skim the lake but not dive under it.
 - Resize the window or turn a phone sideways: the picture should never stretch.
 
 Known for now:

@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Vector3 } from 'three';
-import { CAMERA_DISTANCE, TOUR_SPEED } from '../config';
+import { CAMERA_DISTANCE, TOUR_SPEED, WATER_LEVEL } from '../config';
 import type { HeightField } from '../terrain/heightField';
 import type { TrackModel } from '../track/trackModel';
 
@@ -7,9 +7,9 @@ const TOUR_HEIGHT = 5;
 const TOUR_LOOK_AHEAD = 10;
 const TOUR_CLEARANCE = 1.5;
 
-/** Keeps `pos` at least `minClearance` above the terrain (mutates and returns it). */
+/** Keeps `pos` at least `minClearance` above the terrain and the water (mutates and returns it). */
 export function clampAboveGround(pos: Vector3, h: HeightField, minClearance = 2): Vector3 {
-  const floor = h.heightAt(pos.x, pos.z) + minClearance;
+  const floor = Math.max(h.heightAt(pos.x, pos.z), WATER_LEVEL) + minClearance;
   if (pos.y < floor) pos.y = floor;
   return pos;
 }
