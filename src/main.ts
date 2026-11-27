@@ -4,6 +4,7 @@ import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { Hud } from './viewer/hud';
 import { buildWorld } from './world/world';
+import { setupSpike } from './spike/looks';
 
 const container = document.getElementById('game')!;
 let renderer: WebGLRenderer | null = null;
@@ -38,6 +39,15 @@ function start(r: WebGLRenderer) {
   resize();
 
   fly.attach(r.domElement, () => mode === 'fly');
+  const spike = setupSpike(r, scene, camera, world, {
+    resize,
+    viewBridge() {
+      const pose = tourPose(world.track, world.heights, 54 / TOUR_SPEED);
+      mode = 'fly'; camera.position.copy(pose.position); camera.lookAt(pose.lookAt); fly.syncFromCamera();
+      world.tiles.update(camera.position);
+    },
+  });
+  window.addEventListener('keydown', (e) => spike.key(e.code));
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Digit1' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
     if (e.code === 'Digit2' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
@@ -68,6 +78,7 @@ function start(r: WebGLRenderer) {
     world.tiles.update(camera.position);
     world.followSun(target);
     world.tick(dt);
+    spike.tick(dt);
     r.render(scene, camera);
 
     if (!loadMs) loadMs = performance.now(); // page start → first frame
