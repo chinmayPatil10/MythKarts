@@ -51,3 +51,33 @@ test('nothing orange covers the road or curbs (the girder lip sits outside them)
       expect(p.getY(i)).toBeLessThanOrEqual(track.samples[k].pos.y + 0.02);
   }
 });
+/** Distance along the track and lateral offset of a vertex near the bridge. */
+const onTrack = (x: number, z: number) => {
+  const k = track.nearestIndex(x, z, (span.start + span.end) >> 1), s = track.samples[k];
+  const along = s.dist + (x - s.pos.x) * s.tangent.x + (z - s.pos.z) * s.tangent.z;
+  return { along, lateral: track.lateral(x, z, k), roadY: s.pos.y };
+};
+test('a full-width abutment stands at each bank, from the deck down into the ground', () => {
+  const cream = bridge.getObjectByName('bridge-cream') as Mesh, p = cream.geometry.getAttribute('position');
+  const midAlong = mid.dist, banks = [false, false];
+  for (let i = 0; i < p.count; i++) {
+    const v = onTrack(p.getX(i), p.getZ(i));
+    // piers stay within lateral ±7.1, so anything out here is an abutment
+    if (Math.abs(v.lateral) > 10 && p.getY(i) < h.heightAt(p.getX(i), p.getZ(i))) banks[v.along < midAlong ? 0 : 1] = true;
+  }
+  expect(banks).toEqual([true, true]);
+});
+test('railing posts are evenly spaced, 3 m apart', () => {
+  const white = bridge.getObjectByName('bridge-white') as Mesh, p = white.geometry.getAttribute('position');
+  const alongs: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const v = onTrack(p.getX(i), p.getZ(i));
+    if (v.lateral > 0 && p.getY(i) - v.roadY < 0.6) alongs.push(v.along); // only post feet are this low
+  }
+  alongs.sort((a, b) => a - b);
+  const groups: number[][] = [];
+  for (const a of alongs) { const g = groups[groups.length - 1]; if (g && a - g[g.length - 1] < 1) g.push(a); else groups.push([a]); }
+  const centres = groups.map((g) => (g[0] + g[g.length - 1]) / 2);
+  expect(centres.length).toBeGreaterThan(20);
+  centres.slice(1).forEach((c, i) => expect(Math.abs(c - centres[i] - 3)).toBeLessThan(0.2));
+});

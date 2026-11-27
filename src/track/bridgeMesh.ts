@@ -79,10 +79,20 @@ export function createBridge(track: TrackModel, h: HeightField, water: WaterMode
     white.push(boxRibbon(deckSamples, r - RAIL.half, r + RAIL.half, RAIL.bottom, RAIL.top));
   }
 
-  const first = deckSamples[0].dist, length = deckSamples[deckSamples.length - 1].dist - first;
-  const sampleAt = (along: number) => deckSamples[Math.min(deckSamples.length - 1, Math.round(along / (length / (deckSamples.length - 1))))];
+  const step = track.length / n; // from sample counts, so a deck crossing the start line measures right
+  const length = (deckSamples.length - 1) * step;
+  const sampleAt = (along: number) => deckSamples[Math.min(deckSamples.length - 1, Math.round(along / step))];
+  /** The deck frame at an exact distance, interpolated between the two samples around it. */
+  const frameAt = (along: number): TrackSample => {
+    const i = Math.min(deckSamples.length - 2, Math.floor(along / step)), f = along / step - i;
+    const s = deckSamples[i], t = deckSamples[i + 1];
+    return {
+      pos: s.pos.clone().lerp(t.pos, f), tangent: s.tangent.clone().lerp(t.tangent, f).normalize(),
+      normal: s.normal.clone().lerp(t.normal, f).normalize(), dist: along,
+    };
+  };
   for (let along = 0; along <= length + 1e-6; along += POST.every) {
-    const s = sampleAt(along);
+    const s = frameAt(along);
     for (const side of [1, -1])
       white.push(atSample(new BoxGeometry(POST.size, POST.height, POST.size), s, side * RAIL.lateral, s.pos.y + LIP.top + POST.height / 2 - 0.1));
   }
@@ -97,10 +107,17 @@ export function createBridge(track: TrackModel, h: HeightField, water: WaterMode
     }
   }
 
-  for (const s of [deckSamples[0], deckSamples[deckSamples.length - 1]]) {
-    const ground = Math.min(...[-DECK_EDGE, 0, DECK_EDGE].map((lat) => h.heightAt(s.pos.x + s.normal.x * lat, s.pos.z + s.normal.z * lat)));
-    const top = s.pos.y + DECK_BOTTOM, bottom = ground - 1;
-    if (top - bottom > 0.2) cream.push(atSample(new BoxGeometry(DECK_EDGE * 2, top - bottom, ABUTMENT_LENGTH), s, 0, (top + bottom) / 2));
+  // An abutment at each bank: the first sample in from each deck end where the ground drops below the deck.
+  const groundUnder = (s: TrackSample) => {
+    const fwd = new Vector3(s.tangent.x, 0, s.tangent.z).normalize();
+    return Math.min(...[-ABUTMENT_LENGTH / 2, 0, ABUTMENT_LENGTH / 2].flatMap((along) => [-DECK_EDGE, 0, DECK_EDGE].map((lat) =>
+      h.heightAt(s.pos.x + s.normal.x * lat + fwd.x * along, s.pos.z + s.normal.z * lat + fwd.z * along))));
+  };
+  const isOpen = (s: TrackSample) => groundUnder(s) < s.pos.y + DECK_BOTTOM;
+  for (const s of new Set([deckSamples.find(isOpen), [...deckSamples].reverse().find(isOpen)])) {
+    if (!s) continue;
+    const top = s.pos.y + DECK_BOTTOM, bottom = groundUnder(s) - 1;
+    cream.push(atSample(new BoxGeometry(DECK_EDGE * 2, top - bottom, ABUTMENT_LENGTH), s, 0, (top + bottom) / 2));
   }
 
   const group = new Group();

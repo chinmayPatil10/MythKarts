@@ -40,3 +40,8 @@ test('sdf is continuous and deterministic', () => {
 test('bridgeSpan refuses a track the river never reaches', () => {
   expect(() => bridgeSpan(track, { level: -4, sdf: () => 1000 })).toThrow();
 });
+test('bridgeSpan refuses a crossing that straddles the start line', () => {
+  const start = track.samples[0].pos;
+  const atStart = { level: -4, sdf: (x: number, z: number) => Math.hypot(x - start.x, z - start.z) - 5 };
+  expect(() => bridgeSpan(track, atStart, 18)).toThrow(/start line/);
+});
