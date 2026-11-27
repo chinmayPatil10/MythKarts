@@ -10,11 +10,28 @@
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; font-family: Fredoka, system-ui, sans-serif; }
       #game { position: fixed; inset: 0; }
+      #hud { position: fixed; top: 12px; left: 12px; padding: 10px 14px; background: rgba(255,255,255,.88); color: #1d2b53; border-radius: 12px; font-size: 14px; line-height: 1.5; min-width: 180px; box-shadow: 0 2px 0 #1d2b53; user-select: none; }
+      #hud dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 0 12px; }
+      #hud dt { opacity: .7; } #hud dd { margin: 0; font-weight: 700; text-align: right; }
+      #hud .over { color: #ff6b35; }
+      #hud .lap { margin-top: 6px; font-weight: 700; font-size: 16px; }
+      #hud .keys { margin-top: 6px; font-size: 12px; opacity: .75; }
       .no-webgl { max-width: 32rem; margin: 20vh auto 0; padding: 1.5rem; background: #fff; color: #1d2b53; border-radius: 12px; font-size: 1.1rem; line-height: 1.5; }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="hud" aria-live="off">
+      <dl>
+        <dt>Load</dt><dd data-hud="load">…</dd>
+        <dt>FPS</dt><dd data-hud="fps">…</dd>
+        <dt>Draw calls</dt><dd data-hud="calls">…</dd>
+        <dt>Triangles</dt><dd data-hud="tris">…</dd>
+        <dt>Camera</dt><dd data-hud="mode">…</dd>
+      </dl>
+      <div class="lap" data-hud="lap-row"><span data-hud="lap">Lap 1 · 0:00.00</span></div>
+      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast</div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
