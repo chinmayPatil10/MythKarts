@@ -1,4 +1,6 @@
-import { BackSide, BufferGeometry, CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
+import {
+  BackSide, BufferGeometry, CircleGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Vector3,
+} from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../config';
 import type { Detail, KartBuilder, WheelSpec } from './types';
@@ -17,14 +19,40 @@ const solid = new MeshLambertMaterial({ vertexColors: true });
 /** Back faces pushed out along their normals: a dark rim around the shape. */
 const outline = new MeshBasicMaterial({ color: PALETTE.ink, side: BackSide });
 outline.onBeforeCompile = (shader) => {
-  shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
-    `#include <begin_vertex>\ntransformed += normalize(normal) * ${OUTLINE_WIDTH};`);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec3 outlineNormal;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += outlineNormal * ${OUTLINE_WIDTH};`);
 };
 outline.customProgramCacheKey = () => 'kart-outline';
 
 /** Soft dark patch standing in for a real shadow. */
 const shadowGeometry = new CircleGeometry(1, 20).rotateX(-Math.PI / 2);
 const shadowMaterial = new MeshBasicMaterial({ color: 0x101830, transparent: true, opacity: 0.28, depthWrite: false });
+
+/**
+ * Gives every vertex an `outlineNormal`: the average of the face directions meeting at
+ * its position. Pushing along it keeps the rim closed at hard edges.
+ */
+function addOutlineNormals(g: BufferGeometry): void {
+  const p = g.getAttribute('position'), n = g.getAttribute('normal');
+  const at = (i: number) => `${Math.round(p.getX(i) * 1000)},${Math.round(p.getY(i) * 1000)},${Math.round(p.getZ(i) * 1000)}`;
+  const places = new Map<string, { sum: Vector3; seen: Set<string> }>();
+  for (let i = 0; i < p.count; i++) {
+    const key = at(i), v = new Vector3(n.getX(i), n.getY(i), n.getZ(i));
+    let place = places.get(key);
+    if (!place) places.set(key, (place = { sum: new Vector3(), seen: new Set() }));
+    // count each direction once, however many triangles repeat it
+    const direction = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
+    if (!place.seen.has(direction)) { place.seen.add(direction); place.sum.add(v); }
+  }
+  for (const place of places.values()) {
+    if (place.sum.lengthSq() < 1e-6) place.sum.set(0, 1, 0); // directions that cancel out
+    place.sum.normalize();
+  }
+  const out = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) places.get(at(i))!.sum.toArray(out, i * 3);
+  g.setAttribute('outlineNormal', new Float32BufferAttribute(out, 3));
+}
 
 type Built = { body: BufferGeometry; wheels: WheelSpec[] };
 const cache = new WeakMap<KartBuilder, Partial<Record<Detail, Built>>>();
@@ -38,6 +66,7 @@ function built(build: KartBuilder, detail: Detail): Built {
     const model = build(detail);
     const parts = (['engine', 'flair', 'driver'] as const).map((n) => model.slots[n].translate(...model.anchors[n]));
     result = levels[detail] = { body: mergeGeometries([model.slots.body, ...parts])!, wheels: model.wheels };
+    for (const g of new Set([result.body, ...result.wheels.map((w) => w.geometry)])) addOutlineNormals(g);
   }
   return result;
 }

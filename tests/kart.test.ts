@@ -32,3 +32,17 @@ test('only the front wheels steer, never past the limit', () => {
   const turned = meshes(k, 'wheel').map((w) => w.rotation.y);
   expect(turned.filter((y) => y === MAX_STEER).length).toBe(2); expect(turned.filter((y) => y === 0).length).toBe(2);
 });
+test('vertices at the same place share one outline direction, so the rim has no gaps', () => {
+  const k = createKart(boltRacer); k.setDetail(true);
+  for (const mesh of [...meshes(k, 'body'), ...meshes(k, 'wheel')]) {
+    const p = mesh.geometry.getAttribute('position'), n = mesh.geometry.getAttribute('outlineNormal');
+    expect(n.count).toBe(p.count);
+    const seen = new Map<string, string>();
+    for (let i = 0; i < p.count; i++) {
+      const at = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1000)).join();
+      const dir = [n.getX(i), n.getY(i), n.getZ(i)].map((v) => v.toFixed(4)).join();
+      expect(seen.get(at) ?? dir).toBe(dir); seen.set(at, dir);
+      expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeCloseTo(1, 3);
+    }
+  }
+});

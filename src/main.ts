@@ -3,8 +3,10 @@ import { TOUR_SPEED } from './config';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
-import { frameCost } from './viewer/frameCost';
+import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
+import { isPlainKey } from './viewer/keys';
+import { createViewMemory, type ViewMode } from './viewer/viewMemory';
 import { buildWorld } from './world/world';
 
 const container = document.getElementById('game')!;
@@ -34,8 +36,9 @@ function start(r: WebGLRenderer) {
   const showcase = createShowcase(world.track);
   scene.add(showcase.group);
 
-  let mode: 'tour' | 'fly' | 'karts' = 'tour';
+  let mode: ViewMode = 'tour';
   let tourStart = performance.now();
+  const viewBeforeKarts = createViewMemory();
   const lapSec = world.track.length / TOUR_SPEED;
 
   const resize = () => resizeViewport(camera, r, window.innerWidth, window.innerHeight);
@@ -47,16 +50,21 @@ function start(r: WebGLRenderer) {
     if (e.code === 'Digit1' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
     if (e.code === 'Digit2' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
     if (e.code === 'Digit1' || e.code === 'Digit2') showcase.setCount(0);
-    if (e.code === 'KeyK') cycleKarts();
-    if (e.code === 'KeyM') measureKarts();
+    if (e.code === 'KeyK' && isPlainKey(e)) cycleKarts();
+    if (e.code === 'KeyM' && isPlainKey(e)) measureKarts();
   });
 
   /** K: no karts → one → eight → none. */
   function cycleKarts() {
     const next: ShowcaseCount = showcase.count === 0 ? 1 : showcase.count === 1 ? 8 : 0;
     showcase.setCount(next);
-    if (next) mode = 'karts';
-    else { mode = 'tour'; tourStart = performance.now(); }
+    if (next) {
+      if (mode !== 'karts') viewBeforeKarts.save(mode, camera, tourStart);
+      mode = 'karts';
+    } else {
+      ({ mode, tourStart } = viewBeforeKarts.restore(camera));
+      if (mode === 'fly') fly.syncFromCamera();
+    }
   }
 
   /** Times the eight-kart view with and without the karts. Freezes the page for a few seconds. */
@@ -68,12 +76,11 @@ function start(r: WebGLRenderer) {
     showcase.tick(0, camera);
     world.tiles.update(camera.position);
     world.followSun(showcase.group.children[0].position);
-    showcase.group.visible = false;
-    const without = frameCost(draw, 40);
+    const timed = (visible: boolean) => () => { showcase.group.visible = visible; return frameCost(draw, 12); };
+    const cost = alternatingCost(timed(false), timed(true), 5);
     showcase.group.visible = true;
-    const withKarts = frameCost(draw, 40);
-    console.info(`[myth-karts] frame without karts ${without.toFixed(1)} ms, with 8 karts ${withKarts.toFixed(1)} ms`);
-    hud.showKartCost(withKarts - without);
+    console.info(`[myth-karts] frame without karts ${cost.without.toFixed(1)} ms, with 8 karts ${cost.with.toFixed(1)} ms`);
+    hud.showKartCost(cost.difference);
     showcase.setCount(before);
     camera.position.copy(savedPosition); camera.quaternion.copy(savedRotation);
   }

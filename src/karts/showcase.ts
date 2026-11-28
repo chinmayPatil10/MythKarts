@@ -14,6 +14,14 @@ export type Showcase = {
 };
 
 const SHOW_SPEED = 6, ONE_AT = 32;
+/** Half of what must fit across the picture, and how far the nearest of it is from the camera. */
+const PACK = { half: 5, distance: 9 }, SINGLE = { half: 2.6, distance: 6 };
+
+/** Pulls the camera back along its own view line when the window is too narrow for the karts. */
+function fitWidth(camera: PerspectiveCamera, need: { half: number; distance: number }) {
+  const tan = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+  camera.translateZ(Math.max(0, need.half / tan - need.distance));
+}
 
 /** One kart with a circling camera, or a pack of eight seen from behind, standing near the start line. */
 export function createShowcase(track: TrackModel): Showcase {
@@ -25,10 +33,12 @@ export function createShowcase(track: TrackModel): Showcase {
     if (count === 8) {
       camera.position.copy(track.pointAt(9)); camera.position.y += 5.5;
       camera.lookAt(track.pointAt(36).add(new Vector3(0, 1, 0)));
+      fitWidth(camera, PACK);
     } else {
       const centre = track.pointAt(ONE_AT), angle = 0.7 + time * 0.3;
       camera.position.set(centre.x + Math.sin(angle) * 8, centre.y + 2.6, centre.z + Math.cos(angle) * 8);
       camera.lookAt(centre.x, centre.y + 0.8, centre.z);
+      fitWidth(camera, SINGLE);
     }
   };
 
