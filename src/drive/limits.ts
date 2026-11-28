@@ -1,5 +1,6 @@
 import { bridgeSpan, type WaterModel } from '../terrain/water';
-import type { TrackModel } from '../track/trackModel';
+import type { TrackModel, TrackSample } from '../track/trackModel';
+import { STEP, type KartState } from './handling';
 
 export const KART_HALF_WIDTH = 1.7;
 /** Wall lines, in metres from the road centre. */
@@ -27,3 +28,41 @@ export function createLimits(track: TrackModel, water: WaterModel) {
   };
 }
 export type Limits = ReturnType<typeof createLimits>;
+
+/** Share of the into-wall speed bounced back, and of the speed lost hitting straight on. */
+const BOUNCE = 0.3, HEAD_ON_LOSS = 0.5;
+/** How fast the heading turns along a wall while touching it (rad/s). */
+const SLIDE_TURN = 2;
+/** Contact lasts until the kart is this far inside the limit, so a bounce is not a second hit. */
+const CONTACT_MARGIN = 0.3;
+
+/**
+ * Holds the kart inside `limit` metres of the centre line at `sample`: a small bounce, speed
+ * lost once per hit by how head-on it was, and the heading eased round to slide along.
+ */
+export function resolveWall(s: KartState, sample: TrackSample, limit: number, wasTouching: boolean): { state: KartState; touching: boolean; hit: boolean } {
+  const lateral = (s.x - sample.pos.x) * sample.normal.x + (s.z - sample.pos.z) * sample.normal.z;
+  const over = Math.abs(lateral) - limit;
+  if (!(over > 0 || (wasTouching && over > -CONTACT_MARGIN))) return { state: s, touching: false, hit: false };
+
+  const side = Math.sign(lateral), outX = sample.normal.x * side, outZ = sample.normal.z * side;
+  let { x, z, vx, vz, speed, heading } = s;
+  if (over > 0) { x -= outX * over; z -= outZ * over; }
+  const into = vx * outX + vz * outZ;
+  const hit = !wasTouching && into > 0;
+  if (into > 0) {
+    if (hit) speed *= 1 - HEAD_ON_LOSS * (into / Math.hypot(vx, vz));
+    vx -= outX * into * (1 + BOUNCE);
+    vz -= outZ * into * (1 + BOUNCE);
+  }
+
+  // turn the way of travel (backwards when reversing) toward the nearer way along the wall
+  const gear = Math.sign(speed || 1), travelX = Math.sin(heading) * gear, travelZ = Math.cos(heading) * gear;
+  if (travelX * outX + travelZ * outZ > 0) {
+    const way = travelX * sample.tangent.x + travelZ * sample.tangent.z >= -1e-6 ? gear : -gear;
+    const wanted = Math.atan2(sample.tangent.x * way, sample.tangent.z * way);
+    const turn = Math.atan2(Math.sin(wanted - heading), Math.cos(wanted - heading));
+    heading += Math.max(-SLIDE_TURN * STEP, Math.min(SLIDE_TURN * STEP, turn));
+  }
+  return { state: { ...s, x, z, vx, vz, speed, heading }, touching: true, hit };
+}
