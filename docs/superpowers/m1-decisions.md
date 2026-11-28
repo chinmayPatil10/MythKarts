@@ -9,3 +9,10 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 3. Each of the twelve karts keeps its preview colours. No extra colour variants.
 4. Animal legs move with the kart's speed and stand still when it stops.
 5. In the kart view (`K`), `N` shows the next of the twelve karts.
+
+## #8 Bots
+
+6. The player starts in the last row of eight, so there are karts to overtake.
+7. Bots drive at the tuned 1.05 speed, spread by skill, and slow or speed up by up to 10 % depending on how far ahead of or behind you they are. This is the main setting to judge by playing.
+8. Bots use boost pads but do not drift or store boost.
+9. All karts bump with one shared shape, whatever they look like.
