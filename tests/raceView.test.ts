@@ -1,4 +1,4 @@
-import { NO_DRIFT } from '../src/drive/drift';
+import { boostFor, NO_DRIFT } from '../src/drive/drift';
 import { startRace } from '../src/drive/race';
 import { createBestLap } from '../src/platform/bestLap';
 import { boostBlocks, formatTime, hudScale, raceView } from '../src/viewer/raceView';
@@ -12,6 +12,11 @@ test('the best lap is kept and only beaten by a faster one', () => {
   expect(a.get()).toBeNull(); expect(a.offer(65)).toBe(true); expect(a.offer(70)).toBe(false); expect(a.offer(64.5)).toBe(true);
   expect(createBestLap(() => store).get()).toBe(64.5);
 });
+test('a slower lap in one tab never replaces a faster one saved by another', () => {
+  const store = memory('65'), a = createBestLap(() => store), b = createBestLap(() => store);
+  expect(b.offer(60)).toBe(true); expect(a.offer(63)).toBe(false);
+  expect([a.get(), createBestLap(() => store).get()]).toEqual([60, 60]);
+});
 test.each(['', 'abc', '-3', '0', 'Infinity'])('junk %j in storage is no best lap', (junk) =>
   expect(createBestLap(() => memory(junk)).get()).toBeNull());
 test('without storage the best lasts for the page', () => {
@@ -23,7 +28,12 @@ test('times', () => {
 });
 test('boost blocks fill with charge and drain with boost', () => {
   const at = (drift: 0 | 1, charge: number, boost: number) => boostBlocks({ drift, charge, boost });
-  expect([at(0, 0, 0), at(1, 0, 0), at(1, 1.2, 0), at(1, 9, 0), at(0, 0, 1.7), at(0, 0, 0.6), at(0, 0, 0.01)]).toEqual([0, 0, 3, 5, 5, 2, 1]);
+  expect([at(0, 0, 0), at(1, 0, 0), at(1, 1.2, 0), at(1, 9, 0), at(0, 0, 1.7), at(0, 0, 0.6), at(0, 0, 0.01)]).toEqual([0, 0, 2, 5, 5, 2, 1]);
+});
+test('the bar is full only once the longest boost is earned', () => {
+  for (const charge of [0.5, 1.5, 2, 2.39]) expect(boostBlocks({ drift: 1, charge, boost: 0 })).toBeLessThan(5);
+  const full = boostBlocks({ drift: 1, charge: 2.41, boost: 0 });
+  expect([full, boostFor(2.41)]).toEqual([5, 1.7]);
 });
 test('card scale', () => expect([hudScale(1920, 1080), hudScale(880, 700), hudScale(320, 480)]).toEqual([1, 0.8, 0.6]));
 test('the view while racing and when finished', () => {

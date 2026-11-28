@@ -15,6 +15,9 @@ export function createBestLap(storage: () => Store) {
     get: (): number | null => best,
     /** Takes a completed lap; true if it is a new best. */
     offer(sec: number): boolean {
+      // another tab may have saved a faster lap since this page read it
+      const saved = read();
+      if (saved !== null && (best === null || saved < best)) best = saved;
       if (best !== null && sec >= best) return false;
       best = sec;
       try { storage().setItem(KEY, String(sec)); } catch { /* kept for this page only */ }

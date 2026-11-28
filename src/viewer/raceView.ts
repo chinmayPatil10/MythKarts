@@ -29,10 +29,12 @@ export function formatTime(sec: number, decimals: 1 | 2): string {
   return `${minutes}:${String(Math.floor(rest / per)).padStart(2, '0')}.${String(rest % per).padStart(decimals, '0')}`;
 }
 
-/** Drifting fills the blocks with the charge; boosting shows the time left. */
+/** Drifting fills the blocks with the charge, each once reached; boosting shows the time left. */
 export function boostBlocks(s: Pick<DriftState, 'drift' | 'charge' | 'boost'>): number {
-  const full = s.boost > 0 ? s.boost / LONGEST_BOOST : s.drift ? s.charge / FULL_CHARGE : 0;
-  return Math.max(0, Math.ceil(Math.min(full, 1) * BLOCKS - 1e-6));
+  const lit = (full: number) => Math.min(full, 1) * BLOCKS;
+  // time left rounds up, so the last of a boost still shows
+  if (s.boost > 0) return Math.max(0, Math.ceil(lit(s.boost / LONGEST_BOOST) - 1e-6));
+  return s.drift ? Math.floor(lit(s.charge / FULL_CHARGE)) : 0;
 }
 
 /** How large to draw the cards in a window of this size. */
