@@ -16,12 +16,6 @@ const REAR = { x: 1.34, y: 0.3, z: -1.0 }, EXHAUST = { x: 0.34, y: 0.95, z: -2.0
 
 export const sparkColour = (charge: number): number => LEVELS[boostFor(charge)];
 
-/** What the boost meter shows: drift charge, or full while boosting. */
-export function boostMeter(s: DriftState): { value: number; colour: number } {
-  if (s.boost > 0) return { value: 1, colour: BOOST_ORANGE };
-  return s.drift ? { value: Math.min(s.charge / 2.4, 1), colour: sparkColour(s.charge) } : { value: 0, colour: LEVELS[0] };
-}
-
 /** Drift sparks (world space) and exhaust flames (to be added to the kart): one draw call each. */
 export function createEffects() {
   const sparks = new InstancedMesh(new BoxGeometry(0.18, 0.18, 0.18), new MeshBasicMaterial(), SPARKS);

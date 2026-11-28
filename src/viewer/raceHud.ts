@@ -1,0 +1,86 @@
+import { LAPS } from '../drive/race';
+import { BLOCKS, type RaceView } from './raceView';
+
+const NOTE_TIME = 5000;
+/** The dial's arc: three quarters of a circle, open at the bottom. */
+const ARC = 'M31.6 116.4A60 60 0 1 1 116.4 116.4';
+
+const MARKUP = `
+<div class="tl"><div class="lapcard"><i></i><i></i><small>LAP</small><b data-race="lap"><span>1</span><em>/${LAPS}</em></b></div></div>
+<div class="tc"><div class="timepill"><b data-race="time">0:00.0</b></div></div>
+<div class="tr"><div class="bestcard"><small>BEST LAP</small><b data-race="best">–:––</b></div></div>
+<div class="br">
+  <div class="dial">
+    <svg viewBox="0 0 148 148" aria-hidden="true"><path class="rail" d="${ARC}"/><path data-race="arc" d="${ARC}" pathLength="100" stroke-dasharray="0 100" visibility="hidden"/></svg>
+    <b data-race="speed">0</b><small>km/h</small>
+  </div>
+  <div class="boostrow"><span>BOOST</span><div data-race="blocks">${'<i></i>'.repeat(BLOCKS)}</div></div>
+</div>
+<div class="finish" data-race="finish" hidden>
+  <h2>FINISH</h2>
+  ${Array.from({ length: LAPS }, (_, i) => `<p data-lap="${i}"><span>Lap ${i + 1}</span><b></b></p>`).join('')}
+  <p class="sum"><span>Total</span><b data-race="total"></b></p>
+  <div class="again">Enter to race again</div>
+</div>
+<div class="note" data-race="note" hidden>H for stats and keys</div>`;
+
+/** The race screen's page elements. Only values that have changed are written. */
+export function createRaceHud(root: HTMLElement) {
+  root.innerHTML = MARKUP;
+  const find = (name: string) => root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
+  const lap = find('lap').querySelector('span')!, time = find('time'), best = find('best'), speed = find('speed');
+  const arc = find('arc'), blocks = [...find('blocks').children];
+  const finish = find('finish'), total = find('total'), note = find('note');
+  const rows = [...finish.querySelectorAll('[data-lap]')];
+  let shown: Partial<RaceView> = {}, finishShown: string | undefined, noted = false;
+
+  const changed = <K extends keyof RaceView>(view: RaceView, key: K) => view[key] !== shown[key];
+
+  return {
+    update(view: RaceView): void {
+      if (changed(view, 'lap')) lap.textContent = String(view.lap);
+      if (changed(view, 'time')) time.textContent = view.time;
+      if (changed(view, 'best')) best.textContent = view.best;
+      if (changed(view, 'speed')) speed.textContent = String(view.speed);
+      const percent = Math.round(view.dial * 100);
+      if (percent !== Math.round((shown.dial ?? -1) * 100)) {
+        arc.setAttribute('stroke-dasharray', `${percent} 100`);
+        // a round line end would leave a dot on an empty dial
+        arc.setAttribute('visibility', percent ? 'visible' : 'hidden');
+      }
+      if (changed(view, 'blocks')) blocks.forEach((block, i) => block.classList.toggle('on', i < view.blocks));
+      const result = JSON.stringify(view.finish);
+      if (result !== finishShown) {
+        finishShown = result;
+        finish.hidden = !view.finish;
+        if (view.finish) {
+          const { laps, fastest } = view.finish;
+          rows.forEach((row, i) => {
+            row.querySelector('b')!.textContent = laps[i];
+            row.classList.toggle('fastest', i === fastest);
+          });
+          total.textContent = view.finish.total;
+        }
+      }
+      shown = view;
+    },
+    show(visible: boolean): void {
+      if (root.hidden === visible) root.hidden = !visible;
+    },
+    /** Draws the eye to a new best lap. */
+    pulseBest(): void {
+      const card = best.parentElement!;
+      card.classList.remove('pulse');
+      void card.offsetWidth; // lets the animation start again
+      card.classList.add('pulse');
+    },
+    scale(s: number): void { root.style.setProperty('--s', String(s)); },
+    /** Says where the stats panel went, the first time only. */
+    showNote(): void {
+      if (noted) return;
+      noted = true;
+      note.hidden = false;
+      setTimeout(() => { note.hidden = true; }, NOTE_TIME);
+    },
+  };
+}

@@ -1,5 +1,5 @@
 import { PerspectiveCamera } from 'three';
-import { isPlainKey, viewKey } from '../src/viewer/keys';
+import { isPlainKey, panelShown, raceKey, viewKey } from '../src/viewer/keys';
 import { createViewMemory } from '../src/viewer/viewMemory';
 
 const key = (extra: Partial<KeyboardEvent> = {}) => ({ metaKey: false, ctrlKey: false, altKey: false, repeat: false, ...extra });
@@ -21,4 +21,12 @@ test('1 and 2 pick a view only as plain presses, so Cmd+1 and Cmd+2 stay browser
   expect(viewKey({ ...key(), code: 'Digit1' })).toBe('tour'); expect(viewKey({ ...key(), code: 'Digit2' })).toBe('fly');
   expect(viewKey({ ...key({ metaKey: true }), code: 'Digit2' })).toBeNull(); expect(viewKey({ ...key({ ctrlKey: true }), code: 'Digit1' })).toBeNull();
   expect(viewKey({ ...key(), code: 'Digit3' })).toBeNull();
+});
+const press = (code: string, over: Partial<KeyboardEvent> = {}) => raceKey({ code, ...key(over) });
+test('race keys', () => {
+  expect([press('Enter'), press('NumpadEnter'), press('KeyH'), press('KeyR')]).toEqual(['again', 'again', 'panel', null]);
+  expect([press('Enter', { repeat: true }), press('Enter', { metaKey: true }), press('KeyH', { ctrlKey: true })]).toEqual([null, null, null]);
+});
+test('the stats panel hides only while driving', () => {
+  expect([panelShown('drive', false), panelShown('drive', true), panelShown('tour', false), panelShown('karts', false)]).toEqual([false, true, true, true]);
 });
