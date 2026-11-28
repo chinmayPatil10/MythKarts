@@ -1,6 +1,6 @@
 # Kart look and first kart (issues #1 and #2)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-11-27, including the calls at the end.
 
 ## Intent
 
@@ -76,7 +76,7 @@ Reference: the approved twelve-kart preview, branch `spike/kart-look` (commit 13
 
 File layout inside `src/karts/`, helper functions, and exact segment counts within the triangle limits.
 
-## Calls to check (Claude's, not yet confirmed)
+## Calls Claude made (approved with the design)
 
 1. **First kart is the Bolt Racer**: wheeled and simple, so it suits testing driving.
 2. **All karts will share one collision size** when driving arrives. Chariots with animals are about 6 m long against about 4.5 m for the others, so #3 will shorten them to fit.
