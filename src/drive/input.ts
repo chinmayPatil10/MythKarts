@@ -1,6 +1,7 @@
-export type DriveInput = { throttle: boolean; brake: boolean; steer: -1 | 0 | 1 };
+export type DriveInput = { throttle: boolean; brake: boolean; steer: -1 | 0 | 1; drift?: boolean };
 
-const CONTROLS: Record<string, 'up' | 'down' | 'left' | 'right'> = {
+const CONTROLS: Record<string, 'up' | 'down' | 'left' | 'right' | 'drift'> = {
+  ShiftLeft: 'drift', ShiftRight: 'drift', Space: 'drift',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
 };
 
@@ -24,7 +25,7 @@ export function createDriveKeys() {
     up(code: string): void { if (!releasedByCmd(code)) held.delete(code); },
     clear(): void { held.clear(); },
     read(): DriveInput {
-      return { throttle: has('up'), brake: has('down'), steer: (Number(has('left')) - Number(has('right'))) as DriveInput['steer'] };
+      return { throttle: has('up'), brake: has('down'), steer: (Number(has('left')) - Number(has('right'))) as DriveInput['steer'], drift: has('drift') };
     },
   };
 }

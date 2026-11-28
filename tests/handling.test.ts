@@ -1,7 +1,8 @@
+import { NO_DRIFT } from '../src/drive/drift';
 import { speedCap, STEP, stepKart, type KartState } from '../src/drive/handling';
 import type { DriveInput } from '../src/drive/input';
 
-const still: KartState = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, speed: 0, steer: 0 };
+const still: KartState = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, speed: 0, steer: 0, ...NO_DRIFT };
 const gas: DriveInput = { throttle: true, brake: false, steer: 0 }, none: DriveInput = { throttle: false, brake: false, steer: 0 }, brake: DriveInput = { throttle: false, brake: true, steer: 0 };
 const run = (s: KartState, input: DriveInput, seconds: number, grade = 0, strength = 1) => { for (let i = 0; i < Math.round(seconds / STEP); i++) s = stepKart(s, input, grade, strength); return s; };
 

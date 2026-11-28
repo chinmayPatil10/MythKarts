@@ -2,6 +2,8 @@ import { WATER_LEVEL, WORLD_SEED } from '../src/config';
 import { createGround } from '../src/drive/ground';
 import type { DriveInput } from '../src/drive/input';
 import { createLimits } from '../src/drive/limits';
+import type { KartState } from '../src/drive/handling';
+import { padSamples } from '../src/drive/pads';
 import { createDriveStep, type Footing } from '../src/drive/step';
 import { buildHeightField } from '../src/terrain/heightField';
 import { buildRoadField } from '../src/terrain/roadField';
@@ -60,5 +62,54 @@ test('a narrowing wall is a real wall: it costs some speed and never shoves the 
       f = next;
     }
     expect(hits).toBeGreaterThan(0);
+  }
+});
+const footing = (i: number, extra: Partial<KartState>): Footing => ({ state: { ...ground.returnPose(i), ...extra }, index: i, touching: false });
+test('a pad boosts a kart driving forwards, not one reversing', () => {
+  const p = padSamples(track)[0], i = track.nearestIndex(p.pos.x, p.pos.z);
+  expect(step(footing(i, { speed: 30 }), gas, 1).state.boost).toBeCloseTo(0.9, 5);
+  expect(step(footing(i, { speed: -5 }), { throttle: false, brake: true, steer: 0 }, 1).state.boost).toBe(0);
+});
+test('a wall hit ends the drift, keeps the boost, and the key must be pressed again', () => {
+  const i = 600, s = track.samples[i], held: DriveInput = { throttle: true, brake: false, steer: 1, drift: true };
+  let f = footing(i, { x: s.pos.x + s.normal.x * 21.4, z: s.pos.z + s.normal.z * 21.4, speed: 30, drift: 1, charge: 2, lean: 1, boost: 1 });
+  f = step(f, held, 0);
+  expect([f.state.drift, f.state.charge, f.state.latch]).toEqual([0, 0, true]); expect(f.state.boost).toBeGreaterThan(0.9);
+  for (let k = 0; k < 120; k++) f = step(f, held, 0);
+  expect(f.state.drift).toBe(0);
+});
+test('boosting hard into walls never passes a limit or jumps', () => {
+  for (const i of [100, 600, 1000]) for (const angle of [1.57, -1.57]) {
+    const s = track.samples[i];
+    let f = footing(i, { heading: Math.atan2(s.tangent.x, s.tangent.z) + angle, speed: 56, boost: 5 });
+    for (let k = 0; k < 240; k++) {
+      const next = step(f, gas, 1);
+      expect(Math.abs(track.lateral(next.state.x, next.state.z, next.index))).toBeLessThan(limits.limitAt(next.state.x, next.state.z, next.index) + 0.15);
+      expect(Math.hypot(next.state.x - f.state.x, next.state.z - f.state.z)).toBeLessThan(1);
+      f = next;
+    }
+  }
+}, 30_000);
+test('a wall hit during a boost still costs speed, which then returns by ordinary acceleration', () => {
+  const i = 600, s = track.samples[i], heading = Math.atan2(s.tangent.x, s.tangent.z) + 1.57;
+  let f = footing(i, { x: s.pos.x + s.normal.x * 19, z: s.pos.z + s.normal.z * 19, heading, speed: 45, vx: Math.sin(heading) * 45, vz: Math.cos(heading) * 45, boost: 1.7 });
+  for (let k = 0; k < 120 && !(f as { hit?: boolean }).hit; k++) f = step(f, gas, 0);
+  const after = f.state.speed;
+  expect(after).toBeLessThan(35); expect(f.state.boost).toBeGreaterThan(1);
+  for (let k = 0; k < 30; k++) { f = step(f, gas, 0); expect(f.state.speed).toBeLessThanOrEqual(after + 20 * (k + 1) / 120 + 1e-9); }
+});
+test('a pad still jumps a crawling kart to boost speed', () => {
+  const p = padSamples(track)[0], i = track.nearestIndex(p.pos.x, p.pos.z);
+  const heading = Math.atan2(p.tangent.x, p.tangent.z);
+  const first = step(footing(i, { heading, speed: 2 }), gas, 0);
+  expect(step(first, gas, 0).state.speed).toBeGreaterThanOrEqual(47.6 - 1e-9);
+});
+test('a straight head-on wall hit is counted once', () => {
+  for (const [i, speed] of [[600, 45], [600, 30], [1000, 56], [300, 15]] as const) for (const side of [1, -1]) {
+    const s = track.samples[i], heading = Math.atan2(s.tangent.x, s.tangent.z) + 1.5708 * side;
+    let f = footing(i, { x: s.pos.x + s.normal.x * 19 * side, z: s.pos.z + s.normal.z * 19 * side, heading, speed, vx: Math.sin(heading) * speed, vz: Math.cos(heading) * speed });
+    let hits = 0;
+    for (let k = 0; k < 180; k++) { const next = step(f, gas, 0); if (next.hit) hits++; f = next; }
+    expect(hits).toBe(1);
   }
 });

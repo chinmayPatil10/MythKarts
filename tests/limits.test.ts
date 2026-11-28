@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { WATER_LEVEL, WORLD_SEED } from '../src/config';
+import { NO_DRIFT } from '../src/drive/drift';
 import { STEP, type KartState } from '../src/drive/handling';
 import { createLimits, resolveWall } from '../src/drive/limits';
 import { buildHeightField } from '../src/terrain/heightField';
@@ -39,7 +40,7 @@ test('every return pose is inside the walls', () => { for (let i = 0; i < n; i++
 
 // a wall beside a straight track running along +Z, left normal +X
 const sample = { pos: new Vector3(), tangent: new Vector3(0, 0, 1), normal: new Vector3(1, 0, 0), dist: 0 };
-const kart = (x: number, heading: number, speed: number): KartState => ({ x, z: 0, vx: Math.sin(heading) * speed, vz: Math.cos(heading) * speed, heading, speed, steer: 0 });
+const kart = (x: number, heading: number, speed: number): KartState => ({ x, z: 0, vx: Math.sin(heading) * speed, vz: Math.cos(heading) * speed, heading, speed, steer: 0, ...NO_DRIFT });
 
 test('inside the limit nothing changes', () => { const k = kart(5, 0.5, 30); expect(resolveWall(k, sample, 10, false)).toEqual({ state: k, touching: false, hit: false }); });
 test('head-on: held at the limit, bounced at 30 %, half the speed gone', () => {

@@ -2,6 +2,7 @@ import { CURB_WIDTH, ROAD_HALF_WIDTH, WATER_LEVEL } from '../config';
 import type { HeightField } from '../terrain/heightField';
 import { bridgeSpan, type WaterModel } from '../terrain/water';
 import type { TrackModel } from '../track/trackModel';
+import { NO_DRIFT } from './drift';
 import type { KartState } from './handling';
 
 const ROAD_LIFT = 0.02;
@@ -63,7 +64,7 @@ export function createGround(track: TrackModel, heights: HeightField, water: Wat
     /** On the centre line at sample `index`, stopped, facing forward. */
     returnPose(index: number): KartState {
       const s = track.samples[index];
-      return { x: s.pos.x, z: s.pos.z, vx: 0, vz: 0, heading: Math.atan2(s.tangent.x, s.tangent.z), speed: 0, steer: 0 };
+      return { x: s.pos.x, z: s.pos.z, vx: 0, vz: 0, heading: Math.atan2(s.tangent.x, s.tangent.z), speed: 0, steer: 0, ...NO_DRIFT };
     },
   };
   return ground;

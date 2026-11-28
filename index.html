@@ -10,7 +10,13 @@
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; font-family: Fredoka, system-ui, sans-serif; }
       #game { position: fixed; inset: 0; }
-      #hud { position: fixed; top: 12px; left: 12px; padding: 10px 14px; background: rgba(255,255,255,.88); color: #1d2b53; border-radius: 12px; font-size: 14px; line-height: 1.5; min-width: 180px; box-shadow: 0 2px 0 #1d2b53; user-select: none; }
+      #hud { z-index: 1; position: fixed; top: 12px; left: 12px; padding: 10px 14px; background: rgba(255,255,255,.88); color: #1d2b53; border-radius: 12px; font-size: 14px; line-height: 1.5; min-width: 180px; box-shadow: 0 2px 0 #1d2b53; user-select: none; }
+      #hud .meter { width: 100%; height: 10px; margin-top: 6px; border-radius: 6px; background: #e3e7f3; overflow: hidden; }
+      #hud .meter[hidden] { display: none; }
+      #hud .meter div { height: 100%; width: 0; }
+      #lines { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s;
+        background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255,255,255,0) 0deg 4deg, rgba(255,255,255,.55) 4deg 4.6deg);
+        -webkit-mask: radial-gradient(circle at 50% 55%, transparent 32%, #000 75%); mask: radial-gradient(circle at 50% 55%, transparent 32%, #000 75%); }
       #hud dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 0 12px; }
       #hud dt { opacity: .7; } #hud dd { margin: 0; font-weight: 700; text-align: right; }
       #hud .over { color: #ff6b35; }
@@ -21,6 +27,7 @@
   </head>
   <body>
     <div id="game"></div>
+    <div id="lines"></div>
     <div id="hud" aria-live="off">
       <dl>
         <dt>Load</dt><dd data-hud="load">…</dd>
@@ -32,7 +39,8 @@
       <div class="lap" data-hud="lap-row"><span data-hud="lap">Lap 1 · 0:00.00</span></div>
       <div class="lap" data-hud="karts" hidden></div>
       <div class="lap" data-hud="drive" hidden></div>
-      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · M kart speed<br />3 drive · R back to road · Z/X C/V camera · [ ] hills</div>
+      <div class="meter" data-hud="boost-row" hidden><div data-hud="boost"></div></div>
+      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · M kart speed<br />3 drive · Shift / Space drift · R back to road<br />Z/X C/V camera · [ ] hills</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

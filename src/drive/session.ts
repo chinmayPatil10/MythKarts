@@ -5,6 +5,8 @@ import type { HeightField } from '../terrain/heightField';
 import type { WaterModel } from '../terrain/water';
 import type { TrackModel } from '../track/trackModel';
 import { createChaseCamera } from './camera';
+import { NO_DRIFT } from './drift';
+import { createEffects } from './effects';
 import { createGround, MAX_PROBE_DROP } from './ground';
 import { STEP, type KartState } from './handling';
 import { DEFAULT_SETTINGS, type DriveInput, type DriveSettings } from './input';
@@ -14,6 +16,8 @@ import { createDriveStep } from './step';
 const MAX_FRAME = 0.1;
 const START_DIST = 26, START_LATERAL = 3.5;
 const TILT_LONG = 1.5, TILT_SIDE = 1.2, TILT_LAG = 12;
+/** How far the kart body angles into a drift, and the hop as one starts. */
+const DRIFT_ANGLE = 0.4, HOP_HEIGHT = 0.5, HOP_TIME = 0.25;
 
 /** The drivable kart: fixed handling steps on the ground, returns to the road, and its chase camera. */
 export function createDrive(track: TrackModel, heights: HeightField, water: WaterModel) {
@@ -25,6 +29,8 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
   group.name = 'player';
   group.visible = false;
   group.add(kart.group);
+  const effects = createEffects();
+  kart.group.add(effects.flames);
 
   const startIndex = Math.round(START_DIST / (track.length / track.samples.length)), start = track.samples[startIndex];
   let state: KartState = {
@@ -32,6 +38,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     x: start.pos.x + start.normal.x * START_LATERAL, z: start.pos.z + start.normal.z * START_LATERAL,
   };
   let index = startIndex, pending = 0, returns = 0, snap = true, touching = false, hits = 0;
+  let hop = 0;
   /** The state one step before `state`; the kart is drawn between the two. */
   let previous = state;
 
@@ -63,15 +70,22 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     left.crossVectors(smoothUp, forward);
     group.position.set(x, y, z);
     group.quaternion.setFromRotationMatrix(basis.makeBasis(left, smoothUp, forward));
+    // the body angles into a drift and hops; the way it travels does not
+    kart.group.rotation.y = DRIFT_ANGLE * mix(previous.lean, state.lean);
+    kart.group.position.y = hop > 0 ? Math.sin((1 - hop / HOP_TIME) * Math.PI) * HOP_HEIGHT : 0;
   };
 
   const follow = (camera: PerspectiveCamera, settings: DriveSettings, dt: number) =>
-    chase.update(camera, { position: group.position, heading: drawn.heading, speed: drawn.speed }, settings, dt, snap);
+    chase.update(camera, { position: group.position, heading: drawn.heading, speed: drawn.speed, boosting: state.boost > 0 }, settings, dt, snap);
 
-  const putBack = () => { state = previous = ground.returnPose(index); snap = true; touching = false; };
+  /** Ends the hop and removes sparks and flames. */
+  const calm = () => { hop = 0; effects.clear(); };
+  const putBack = () => { state = previous = ground.returnPose(index); snap = true; touching = false; calm(); };
 
   return {
     group,
+    /** Sparks, which live in world space: add to the scene beside `group`. */
+    extras: effects.sparks,
     settings: { ...DEFAULT_SETTINGS } as DriveSettings,
     get state() { return state; },
     /** Times the kart has been put back on the road without being asked. */
@@ -79,7 +93,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     /** Times the kart has hit a wall. */
     get hits() { return hits; },
     enter(camera: PerspectiveCamera): void {
-      group.visible = true;
+      group.visible = effects.sparks.visible = true;
       stand(1, 1);
       snap = true;
       follow(camera, this.settings, 0);
@@ -87,10 +101,12 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     },
     /** Hides the kart and stops it, keeping its place and direction. */
     leave(): void {
-      group.visible = false;
+      group.visible = effects.sparks.visible = false;
       pending = 0;
       touching = false;
-      state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0 };
+      state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0, ...NO_DRIFT };
+      calm();
+      stand(1, 1);
     },
     reset(): void { putBack(); stand(1, 1); },
     tick(dt: number, input: DriveInput, camera: PerspectiveCamera): void {
@@ -99,12 +115,15 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
         previous = state;
         const next = drive({ state, index, touching }, input, this.settings.hill);
         ({ state, index, touching } = next);
+        if (state.drift && !previous.drift) hop = HOP_TIME;
         if (next.hit) hits++;
-        if (next.returned) { previous = state; snap = true; returns++; }
+        if (next.returned) { previous = state; snap = true; returns++; calm(); }
       }
+      hop = Math.max(0, hop - frame);
       const alpha = Math.min(1, Math.max(0, pending / STEP));
       stand(snap ? 1 : alpha, snap ? 1 : 1 - Math.exp(-TILT_LAG * frame));
       kart.update(frame, state.speed, state.steer);
+      effects.update(frame, kart.group, state);
       follow(camera, this.settings, frame);
       snap = false;
     },

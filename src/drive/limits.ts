@@ -45,8 +45,11 @@ export type Limits = ReturnType<typeof createLimits>;
 const BOUNCE = 0.3, HEAD_ON_LOSS = 0.5;
 /** How fast the heading turns along a wall while touching it (rad/s). */
 const SLIDE_TURN = 2;
-/** Contact lasts until the kart is this far inside the limit, so a bounce is not a second hit. */
-const CONTACT_MARGIN = 0.3;
+/**
+ * Contact lasts until the kart is this far inside the limit, and, while it still heads for
+ * the wall, until it is further than the second distance: a bounce is not a second hit.
+ */
+const CONTACT_MARGIN = 0.3, RELEASE_MARGIN = 0.8;
 
 /**
  * Holds the kart inside `limit` metres of the centre line at `sample`: a small bounce, speed
@@ -59,7 +62,11 @@ export function resolveWall(
 ): { state: KartState; touching: boolean; hit: boolean } {
   const lateral = (s.x - sample.pos.x) * sample.normal.x + (s.z - sample.pos.z) * sample.normal.z;
   const over = Math.abs(lateral) - limit;
-  if (!(over > 0 || (wasTouching && over > -CONTACT_MARGIN))) return { state: s, touching: false, hit: false };
+  if (!(over > 0 || (wasTouching && over > -CONTACT_MARGIN))) {
+    const gear = Math.sign(s.speed || 1), side = Math.sign(lateral);
+    const heading = (Math.sin(s.heading) * sample.normal.x + Math.cos(s.heading) * sample.normal.z) * side * gear;
+    return { state: s, touching: wasTouching && heading > 0 && over > -RELEASE_MARGIN, hit: false };
+  }
 
   const side = Math.sign(lateral), acrossX = sample.normal.x * side, acrossZ = sample.normal.z * side;
   const flat = Math.hypot(sample.tangent.x, sample.tangent.z), tx = sample.tangent.x / flat, tz = sample.tangent.z / flat;
