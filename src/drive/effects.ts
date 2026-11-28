@@ -3,6 +3,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/random';
+import type { KartModel } from '../karts/types';
 import { boostFor, isBoosting, type DriftState } from './drift';
 
 const SPARKS = 80, SPARK_LIFE = 0.35, GRAVITY = 9;
@@ -11,8 +12,22 @@ const SPARK_RATE = 120;
 /** Spark colour for each boost level: none yet, blue, orange, pink. */
 const LEVELS: Record<number, number> = { 0: 0xdddddd, 0.6: 0x5cc8ff, 1.1: 0xff9f1c, 1.7: 0xff4fd8 };
 const BOOST_ORANGE = 0xff9f1c;
-/** Rear wheels and exhaust ends, in kart space. */
-const REAR = { x: 1.34, y: 0.3, z: -1.0 }, EXHAUST = { x: 0.34, y: 0.95, z: -2.05 };
+/** Where a kart throws sparks (its rear wheels) and flames (its exhausts), in kart space. */
+export type KartPoints = { rear: { x: number; y: number; z: number }; exhaust: { y: number; z: number } };
+const EXHAUST_X = 0.34;
+/** The Bolt Racer's, used until a kart is fitted. */
+const BOLT: KartPoints = { rear: { x: 1.34, y: 0.3, z: -1.0 }, exhaust: { y: 0.95, z: -2.05 } };
+
+export function kartPoints(model: KartModel): KartPoints {
+  const rear = model.wheels.filter((w) => w.position[2] < 0 && w.position[0] > 0)[0];
+  const body = model.slots.body.clone(), engine = model.slots.engine.clone().translate(...model.anchors.engine);
+  body.computeBoundingBox(); engine.computeBoundingBox();
+  const back = Math.min(body.boundingBox!.min.z, engine.boundingBox!.min.z);
+  return {
+    rear: rear ? { x: rear.position[0], y: 0.3, z: rear.position[2] } : { x: 0.9, y: 0.3, z: back * 0.6 },
+    exhaust: { y: model.anchors.engine[1], z: back + 0.05 },
+  };
+}
 
 export const sparkColour = (charge: number): number => LEVELS[boostFor(charge)];
 
@@ -27,9 +42,11 @@ export function createEffects() {
   let next = 0, due = 0;
 
   const cone = (x: number) => new ConeGeometry(0.22, 1, 8).rotateX(-Math.PI / 2).translate(x, 0, -0.5);
-  const flames = new Mesh(mergeGeometries([cone(EXHAUST.x), cone(-EXHAUST.x)])!, new MeshBasicMaterial({ color: BOOST_ORANGE }));
+  const flames = new Mesh(mergeGeometries([cone(EXHAUST_X), cone(-EXHAUST_X)])!, new MeshBasicMaterial({ color: BOOST_ORANGE }));
   flames.name = 'flames';
-  flames.position.set(0, EXHAUST.y, EXHAUST.z);
+  let points = BOLT;
+  const fit = (to: KartPoints) => { points = to; flames.position.set(0, to.exhaust.y, to.exhaust.z); };
+  fit(BOLT);
 
   const clear = () => {
     pool.forEach((p, i) => { p.life = 0; sparks.setMatrixAt(i, hidden); sparks.setColorAt(i, colour.setHex(LEVELS[0])); });
@@ -40,7 +57,7 @@ export function createEffects() {
   clear();
 
   return {
-    sparks, flames, clear,
+    sparks, flames, clear, fit,
     update(dt: number, kart: Object3D, state: DriftState & { speed: number }): void {
       pool.forEach((p, i) => {
         if (p.life <= 0) return;
@@ -55,7 +72,7 @@ export function createEffects() {
         for (; due >= 1; due--) {
           const i = next++ % SPARKS, p = pool[i], side = i % 2 ? -1 : 1;
           p.life = SPARK_LIFE;
-          kart.localToWorld(p.position.set(side * REAR.x, REAR.y, REAR.z));
+          kart.localToWorld(p.position.set(side * points.rear.x, points.rear.y, points.rear.z));
           p.velocity.set((random() - 0.5) * 4, 1.5 + random() * 2, (random() - 0.5) * 4);
           sparks.setMatrixAt(i, matrix.makeTranslation(p.position));
           sparks.setColorAt(i, colour.setHex(sparkColour(state.charge)));

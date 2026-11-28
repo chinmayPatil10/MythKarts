@@ -1,0 +1,124 @@
+import type { TrackModel } from '../track/trackModel';
+import { botInput, botPace } from './bots';
+import { resolveBumps } from './bump';
+import type { Ground } from './ground';
+import type { KartState } from './handling';
+import type { DriveInput } from './input';
+import type { Limits } from './limits';
+import { distanceAlong, startRace, stepRace, type Race } from './race';
+import { createDriveStep } from './step';
+import { STEP } from './time';
+
+/** Grid places as [metres behind the line, metres left of centre]. The player takes the first. */
+const GRID: [number, number][] = [[26, 3.5], [26, -3.5], [19, 3.5], [19, -3.5], [12, 3.5], [12, -3.5], [5, 3.5], [5, -3.5]];
+/** For each bot: how fast it is, and the lane it likes. */
+const BOTS: { skill: number; lane: number }[] = [
+  { skill: 0.975, lane: -3 }, { skill: 0.95, lane: 3 }, { skill: 0.96, lane: -5 }, { skill: 0.965, lane: 5 },
+  { skill: 0.98, lane: -1 }, { skill: 0.99, lane: 1 }, { skill: 1, lane: 0 },
+];
+/** A kart this close in front and this nearly in line is passed, this far to its side. */
+const SEE_AHEAD = 14, IN_LINE = 3.2, PASS_BY = 3.8, WIDEST_LANE = 6.5, LANE_RATE = 4;
+/** A bot slower than this, or facing this far from forwards, for this long is put back. */
+const STUCK_SPEED = 4, WRONG_WAY = 2.2, STUCK_TIME = 2;
+const FINISHED_PACE = 0.7;
+
+export type Racer = {
+  state: KartState;
+  /** The state one step before, for drawing between the two. */
+  previous: KartState;
+  index: number;
+  touching: boolean;
+  race: Race;
+  /** Metres left of centre the bot is steering for. */
+  lane: number;
+  /** How long a bot has been stuck (s). */
+  stuck: number;
+};
+
+export type KartEvent = { kart: number; hit: boolean; returned: boolean };
+
+/** Kart numbers from first place to last: finishers by time, then the rest by distance driven. */
+export function standings(karts: { race: Pick<Race, 'progress' | 'finished' | 'time'> }[]): number[] {
+  return karts.map((_, i) => i).sort((a, b) => {
+    const p = karts[a].race, q = karts[b].race;
+    if (p.finished || q.finished) return p.finished && q.finished ? p.time - q.time : p.finished ? -1 : 1;
+    return q.progress - p.progress;
+  });
+}
+
+/** All the karts of a race: the player (number 0) and the bots, stepped together. */
+export function createField(track: TrackModel, ground: Ground, limits: Limits, bots: number) {
+  const drive = createDriveStep(track, ground, limits), spacing = track.length / track.samples.length;
+  const beside = (index: number, lane: number): KartState => {
+    const s = track.samples[index];
+    return { ...ground.returnPose(index), x: s.pos.x + s.normal.x * lane, z: s.pos.z + s.normal.z * lane };
+  };
+  const onGrid = (i: number): Racer => {
+    const [behind, lateral] = GRID[i], index = track.samples.length - Math.round(behind / spacing);
+    const state = beside(index, lateral);
+    const race = startRace(distanceAlong(track, state.x, state.z, index), track.length);
+    return { state, previous: state, index, touching: false, race, lane: lateral, stuck: 0 };
+  };
+  const grid = () => Array.from({ length: bots + 1 }, (_, i) => onGrid(i));
+  let returns = 0;
+
+  /** Moves a bot's lane toward its own, or round the kart just ahead. */
+  const steerRound = (karts: Racer[], i: number) => {
+    const me = karts[i], mine = track.lateral(me.state.x, me.state.z, me.index);
+    let target = BOTS[i - 1].lane, nearest = SEE_AHEAD;
+    karts.forEach((other, j) => {
+      const gap = other.race.progress - me.race.progress;
+      if (j === i || gap <= 0 || gap >= nearest) return;
+      const theirs = track.lateral(other.state.x, other.state.z, other.index);
+      if (Math.abs(theirs - mine) >= IN_LINE) return;
+      nearest = gap;
+      target = theirs + (theirs > 0 ? -PASS_BY : PASS_BY);
+    });
+    target = Math.min(WIDEST_LANE, Math.max(-WIDEST_LANE, target));
+    me.lane += Math.min(LANE_RATE * STEP, Math.max(-LANE_RATE * STEP, target - me.lane));
+  };
+
+  const field = {
+    karts: grid(),
+    /** Times any kart has been put back on the road without asking. */
+    returns: () => returns,
+    /** One fixed step of every kart: driving, bumping, then the race. */
+    step(input: DriveInput, hill: number): KartEvent[] {
+      const karts = field.karts, events: KartEvent[] = [];
+      karts.forEach((k, i) => {
+        const keys = i ? botInput(track, k.state, k.index, k.lane) : input;
+        const pace = !i ? 1 : k.race.finished ? FINISHED_PACE : botPace(k.race.progress - karts[0].race.progress, BOTS[i - 1].skill);
+        const next = drive(k, keys, hill, pace);
+        k.previous = next.returned ? next.state : k.state;
+        k.state = next.state; k.index = next.index; k.touching = next.touching;
+        if (next.returned) returns++;
+        events.push({ kart: i, hit: next.hit, returned: next.returned });
+      });
+      resolveBumps(karts.map((k) => k.state)).forEach((state, i) => { karts[i].state = state; });
+      karts.forEach((k, i) => {
+        k.race = stepRace(k.race, distanceAlong(track, k.state.x, k.state.z, k.index), track.length);
+        if (!i) return;
+        steerRound(karts, i);
+        const forward = Math.atan2(track.samples[k.index].tangent.x, track.samples[k.index].tangent.z);
+        const turned = Math.abs(Math.atan2(Math.sin(k.state.heading - forward), Math.cos(k.state.heading - forward)));
+        k.stuck = Math.abs(k.state.speed) < STUCK_SPEED || turned > WRONG_WAY ? k.stuck + STEP : 0;
+        if (k.stuck > STUCK_TIME) {
+          k.state = k.previous = { ...beside(k.index, k.lane), stored: k.state.stored };
+          k.touching = false; k.stuck = 0; returns++;
+          events[i].returned = true;
+        }
+      });
+      return events;
+    },
+    /** Puts one kart back on the middle of the road where it is, stopped. */
+    putBack(i: number): void {
+      const k = field.karts[i];
+      k.state = k.previous = { ...ground.returnPose(k.index), stored: k.state.stored };
+      k.touching = false;
+    },
+    /** Everyone back on the grid for a new race. */
+    restart(): void { field.karts = grid(); returns = 0; },
+  };
+  return field;
+}
+export type Field = ReturnType<typeof createField>;

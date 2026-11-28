@@ -38,8 +38,8 @@ export const speedCap = (grade: number, strength: number): number =>
   TOP_SPEED * Math.min(MAX_HILL_FACTOR, Math.max(MIN_HILL_FACTOR, 1 - strength * HILL * grade));
 
 /** One fixed step of arcade handling: speed, then steering and heading, then grip, then position. */
-export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false): KartState {
-  const hilly = speedCap(grade, strength), hill = hilly / TOP_SPEED;
+export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false, pace = 1): KartState {
+  const hilly = speedCap(grade, strength) * pace, hill = hilly / TOP_SPEED;
   const normal = hilly * (offRoad ? OFF_ROAD_FACTOR : 1);
   const sliding = settleBoost(stepDrift(s, input, s.speed, offRoad), input.brake, s.speed, normal);
   const boosting = isBoosting(sliding), { burning } = sliding;

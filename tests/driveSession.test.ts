@@ -135,3 +135,18 @@ test('stored boost survives R and a view change, shows flames when spent, and a 
   for (let i = 0; i < 60 * 250 && !d.race.finished; i++) d.tick(1 / 60, autodrive(d), camera);
   expect(d.state.stored).toBeGreaterThan(0); d.raceAgain(); expect(d.state.stored).toBe(0);
 }, 30000);
+test('seven bots are drawn in their own karts, race, and hide with the player', () => {
+  const d = createDrive(track, heights, water, { bots: 7 }), camera = new PerspectiveCamera(); d.enter(camera);
+  expect(d.karts.length).toBe(8); expect(new Set(d.karts.map((k) => k.name)).size).toBe(8);
+  expect(d.group.name).toBe('player'); expect(d.others.children.length).toBe(7); expect(d.others.visible).toBe(true);
+  const before = d.others.children.map((c) => c.position.clone());
+  for (let i = 0; i < 180; i++) d.tick(1 / 60, gas, camera);
+  d.others.children.forEach((c, i) => expect(c.position.distanceTo(before[i])).toBeGreaterThan(10));
+  expect(d.position).toBeGreaterThanOrEqual(1); expect(d.position).toBeLessThanOrEqual(8);
+  d.leave(); expect(d.others.visible).toBe(false);
+});
+test('choosing a kart changes what the player drives, and bots take the others', () => {
+  const d = createDrive(track, heights, water, { bots: 7 });
+  d.choose('helios');
+  expect(d.karts[0].name).toBe('Helios Chariot'); expect(new Set(d.karts.map((k) => k.name)).size).toBe(8);
+});

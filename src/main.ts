@@ -43,8 +43,8 @@ function start(r: WebGLRenderer) {
   const showcase = createShowcase(world.track);
   scene.add(showcase.group);
 
-  const drive = createDrive(world.track, world.heights, world.water);
-  scene.add(drive.group, drive.extras);
+  const drive = createDrive(world.track, world.heights, world.water, { bots: 7 });
+  scene.add(drive.group, drive.others, drive.extras);
   const speedLines = document.getElementById('lines')!;
   const driveKeys = createDriveKeys();
   const normalFov = camera.fov;
