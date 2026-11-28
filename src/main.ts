@@ -5,6 +5,7 @@ import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { Hud } from './viewer/hud';
 import { buildWorld } from './world/world';
 import { setupSpike } from './spike/looks';
+import { setupKarts } from './spike/karts';
 
 const container = document.getElementById('game')!;
 let renderer: WebGLRenderer | null = null;
@@ -48,6 +49,9 @@ function start(r: WebGLRenderer) {
     },
   });
   window.addEventListener('keydown', (e) => spike.key(e.code));
+  const karts = setupKarts(r, scene, camera, world);
+  window.addEventListener('keydown', (e) => karts.key(e.code));
+  spike.key('Digit3'); // karts are shown in the Rich look
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Digit1' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
     if (e.code === 'Digit2' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
@@ -79,6 +83,7 @@ function start(r: WebGLRenderer) {
     world.followSun(target);
     world.tick(dt);
     spike.tick(dt);
+    karts.tick(dt);
     r.render(scene, camera);
 
     if (!loadMs) loadMs = performance.now(); // page start → first frame

@@ -273,6 +273,7 @@ export function setupSpike(r: WebGLRenderer, scene: Scene, camera: Camera, world
   document.body.appendChild(panel);
   let results = '';
   const draw = () => {
+    panel.style.display = window.innerWidth < 900 ? 'none' : '';
     panel.textContent = `PREVIEW (throwaway)\nLook: ${rich ? 'RICH TOYBOX' : 'CURRENT'}   (3)\nResolution: ${ratio}×   (4)\nShadows: ${sun.castShadow ? 'on' : 'off'}   (5)\nBridge view: 6   Measure all: 7\nPreview setup: ${bakeMs} ms${results}`;
   };
 
