@@ -78,3 +78,14 @@ test('a bot that stays stuck is put back after two seconds, and restart restores
   f.restart();
   expect(f.karts.map((k) => k.state)).toEqual(start); expect(f.karts.every((k) => !k.race.started)).toBe(true); expect(f.returns()).toBe(0);
 });
+test('a bot steers round a kart in its way even when that kart is a lap behind', () => {
+  const f = field(1), at = (i: number, lateral: number) => {
+    const s = track.samples[i];
+    return { ...ground.returnPose(i), x: s.pos.x + s.normal.x * lateral, z: s.pos.z + s.normal.z * lateral };
+  };
+  const [me, bot] = f.karts;
+  bot.state = bot.previous = at(300, -3); bot.index = 300; bot.race = { ...bot.race, at: track.samples[300].dist, progress: track.length + track.samples[300].dist };
+  me.state = me.previous = at(305, -3); me.index = 305; me.race = { ...me.race, at: track.samples[305].dist, progress: track.samples[305].dist };
+  for (let k = 0; k < 40; k++) f.step(idle, 0);
+  expect(Math.abs(bot.lane - -3)).toBeGreaterThan(1);
+});

@@ -67,7 +67,8 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
     const me = karts[i], mine = track.lateral(me.state.x, me.state.z, me.index);
     let target = BOTS[i - 1].lane, nearest = SEE_AHEAD;
     karts.forEach((other, j) => {
-      const gap = other.race.progress - me.race.progress;
+      // distance ahead on the road, so that karts a lap apart are seen too
+      const gap = (other.race.at - me.race.at + track.length) % track.length;
       if (j === i || gap <= 0 || gap >= nearest) return;
       const theirs = track.lateral(other.state.x, other.state.z, other.index);
       if (Math.abs(theirs - mine) >= IN_LINE) return;
