@@ -2,7 +2,7 @@
 import { createRaceHud } from '../src/viewer/raceHud';
 import type { RaceView } from '../src/viewer/raceView';
 
-const view: RaceView = { lap: 1, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, finish: null };
+const view: RaceView = { lap: 1, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, preview: 0, ready: false, finish: null };
 const setup = () => {
   document.body.innerHTML = '<div id="race" hidden></div>';
   const root = document.getElementById('race')!, hud = createRaceHud(root);
@@ -55,4 +55,12 @@ test('show, scale and pulse', () => {
   hud.show(false); expect(root.hidden).toBe(true); hud.show(true); expect(root.hidden).toBe(false);
   hud.scale(0.8); expect(root.style.getPropertyValue('--s')).toBe('0.8');
   hud.pulseBest(); expect($('best').closest('.pulse')).not.toBeNull();
+});
+test('faded blocks follow the lit ones, and the label says Shift when there is boost', () => {
+  const { hud, $ } = setup();
+  const classes = () => [...$('blocks').children].map((b) => b.className);
+  hud.update({ ...view, blocks: 2, preview: 2, ready: true });
+  expect(classes()).toEqual(['on', 'on', 'soon', 'soon', '']); expect($('label').textContent).toBe('SHIFT');
+  hud.update({ ...view, blocks: 2, preview: 0, ready: true }); expect(classes()).toEqual(['on', 'on', '', '', '']);
+  hud.update(view); expect($('label').textContent).toBe('BOOST');
 });

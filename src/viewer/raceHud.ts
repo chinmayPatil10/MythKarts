@@ -14,7 +14,7 @@ const MARKUP = `
     <svg viewBox="0 0 148 148" aria-hidden="true"><path class="rail" d="${ARC}"/><path data-race="arc" d="${ARC}" pathLength="100" stroke-dasharray="0 100" visibility="hidden"/></svg>
     <b data-race="speed">0</b><small>km/h</small>
   </div>
-  <div class="boostrow"><span>BOOST</span><div data-race="blocks">${'<i></i>'.repeat(BLOCKS)}</div></div>
+  <div class="boostrow"><span data-race="label">BOOST</span><div data-race="blocks">${'<i></i>'.repeat(BLOCKS)}</div></div>
 </div>
 <div class="finish" data-race="finish" hidden>
   <h2>FINISH</h2>
@@ -29,7 +29,7 @@ export function createRaceHud(root: HTMLElement) {
   root.innerHTML = MARKUP;
   const find = (name: string) => root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
   const lap = find('lap').querySelector('span')!, time = find('time'), best = find('best'), speed = find('speed');
-  const arc = find('arc'), blocks = [...find('blocks').children];
+  const arc = find('arc'), blocks = [...find('blocks').children], label = find('label');
   const finish = find('finish'), total = find('total'), note = find('note');
   const rows = [...finish.querySelectorAll('[data-lap]')];
   let shown: Partial<RaceView> = {}, finishShown: string | undefined, noted = false;
@@ -48,7 +48,11 @@ export function createRaceHud(root: HTMLElement) {
         // a round line end would leave a dot on an empty dial
         arc.setAttribute('visibility', percent ? 'visible' : 'hidden');
       }
-      if (changed(view, 'blocks')) blocks.forEach((block, i) => block.classList.toggle('on', i < view.blocks));
+      if (changed(view, 'blocks') || changed(view, 'preview')) blocks.forEach((block, i) => {
+        const kind = i < view.blocks ? 'on' : i < view.blocks + view.preview ? 'soon' : '';
+        if (block.className !== kind) block.className = kind;
+      });
+      if (changed(view, 'ready')) label.textContent = view.ready ? 'SHIFT' : 'BOOST';
       const result = JSON.stringify(view.finish);
       if (result !== finishShown) {
         finishShown = result;
