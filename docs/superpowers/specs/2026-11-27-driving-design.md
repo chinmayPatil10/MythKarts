@@ -1,6 +1,6 @@
 # Driving on the terrain (issue #4)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-11-27, including the calls at the end.
 
 ## Intent
 
@@ -83,7 +83,7 @@ Pure modules in `src/drive/` (input, handling, ground, camera) with no WebGL, un
 
 File layout inside `src/drive/`, smoothing constants for tilt, and HUD wording.
 
-## Calls to check (Claude's, not yet confirmed)
+## Calls Claude made (approved with the design)
 
 1. Hills act on the top-speed cap only.
 2. The return-to-road rules and distances above, until walls arrive in #6.
