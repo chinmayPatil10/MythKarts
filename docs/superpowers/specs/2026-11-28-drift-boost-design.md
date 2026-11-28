@@ -1,6 +1,6 @@
 # Drifting and boost (issue #5)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-11-28, including the calls at the end.
 
 ## Intent
 
@@ -78,7 +78,7 @@ Three pads, about 12 %, 47 % and 80 % round the lap, 7 m wide and 10 m long on t
 
 Spark and flame shapes, pad artwork, overlay styling and file layout.
 
-## Calls to check (Claude's, not yet confirmed)
+## Calls Claude made (approved with the design)
 
 1. The drift turn eases in over 0.2 s, and the kart angles 0.4 rad.
 2. After a wall hit the drift key must be pressed again.
