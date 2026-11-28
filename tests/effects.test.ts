@@ -36,3 +36,15 @@ test('pads are one mesh lying on the road', () => {
     expect(Math.abs(p.getY(k) - s.pos.y)).toBeLessThan(0.6);
   }
 });
+test('sparks come at the same rate whatever the frame rate', () => {
+  const alive = (fps: number) => {
+    const e = createEffects(), kart = new Group(), m = new Matrix4();
+    for (let i = 0; i < fps; i++) e.update(1 / fps, kart, { ...NO_DRIFT, drift: 1, speed: 30 });
+    let n = 0;
+    for (let i = 0; i < e.sparks.count; i++) { e.sparks.getMatrixAt(i, m); if (m.determinant() !== 0) n++; }
+    return n;
+  };
+  const at60 = alive(60);
+  expect(at60).toBeGreaterThan(35); expect(at60).toBeLessThan(50);
+  for (const fps of [30, 144]) expect(Math.abs(alive(fps) - at60)).toBeLessThanOrEqual(5);
+});

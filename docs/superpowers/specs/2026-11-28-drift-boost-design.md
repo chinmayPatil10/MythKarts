@@ -39,7 +39,7 @@ Sound (#18). Items (#17). Bots (#8). Lap counting and the full race HUD (#7). Ca
 | Turn rate | 2 rad/s × (0.8 × drift direction + 0.5 × steering) × the speed factor used for normal steering. The drift part eases in over 0.2 s |
 | Slide | Grip falls from 7.5 to 2.5 |
 | Charge | Grows by 1.4 per second steering into the drift, 0.8 otherwise |
-| Ends | The key is released or speed falls below 9 m/s; the boost earned is given |
+| Ends | The key is released, which gives the boost earned, or speed falls below 9 m/s, which gives none (changed after code review) |
 | Boost earned | Charge above 0.7: 0.6 s. Above 1.4: 1.1 s. Above 2.4: 1.7 s |
 | Grass | Charge pauses while off the road |
 | Wall hit | The drift ends and the charge is lost. The key must be pressed again to drift |

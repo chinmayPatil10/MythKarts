@@ -32,8 +32,11 @@ export function stepDrift(s: DriftState, input: DriveInput, speed: number, offRo
   if (!drift) {
     if (held && !latch && input.steer !== 0 && speed > START_SPEED) { drift = input.steer; charge = 0; }
   } else if (!held || speed < KEEP_SPEED) {
-    boost = Math.max(boost, boostFor(charge));
-    kick ||= boostFor(charge) > 0;
+    // only letting go of the key pays out; a drift that dies for lack of speed gives nothing
+    if (!held) {
+      boost = Math.max(boost, boostFor(charge));
+      kick ||= boostFor(charge) > 0;
+    }
     drift = 0; charge = 0;
   }
   if (drift && !offRoad) charge += (input.steer === drift ? CHARGE_INTO : CHARGE_OTHERWISE) * STEP;

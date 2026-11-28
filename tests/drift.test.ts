@@ -44,3 +44,8 @@ test('a latched key starts nothing until released', () => {
   const latched = { ...fast, latch: true };
   expect(run(latched, hold, 0.5).drift).toBe(0); expect(run(run(latched, gas, STEP), hold, 0.1).drift).toBe(1);
 });
+test('a drift that ends because the kart slowed down gives no boost', () => {
+  let s = run(fast, hold, 2); // fully charged
+  for (let i = 0; i < 1200 && s.drift; i++) s = stepKart(s, { throttle: false, brake: false, steer: 1, drift: true }, 0, 1);
+  expect(s.drift).toBe(0); expect(s.speed).toBeLessThan(9); expect(s.boost).toBe(0);
+});

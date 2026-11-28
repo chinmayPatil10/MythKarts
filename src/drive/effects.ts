@@ -6,6 +6,8 @@ import { mulberry32 } from '../core/random';
 import { boostFor, type DriftState } from './drift';
 
 const SPARKS = 80, SPARK_LIFE = 0.35, GRAVITY = 9;
+/** Sparks per second while drifting, from both rear wheels together. */
+const SPARK_RATE = 120;
 /** Spark colour for each boost level: none yet, blue, orange, pink. */
 const LEVELS: Record<number, number> = { 0: 0xdddddd, 0.6: 0x5cc8ff, 1.1: 0xff9f1c, 1.7: 0xff4fd8 };
 const BOOST_ORANGE = 0xff9f1c;
@@ -28,7 +30,7 @@ export function createEffects() {
   sparks.frustumCulled = false;
   const pool = Array.from({ length: SPARKS }, () => ({ life: 0, position: new Vector3(), velocity: new Vector3() }));
   const hidden = new Matrix4().makeScale(0, 0, 0), matrix = new Matrix4(), colour = new Color(), random = mulberry32(7);
-  let next = 0;
+  let next = 0, due = 0;
 
   const cone = (x: number) => new ConeGeometry(0.22, 1, 8).rotateX(-Math.PI / 2).translate(x, 0, -0.5);
   const flames = new Mesh(mergeGeometries([cone(EXHAUST.x), cone(-EXHAUST.x)])!, new MeshBasicMaterial({ color: BOOST_ORANGE }));
@@ -39,6 +41,7 @@ export function createEffects() {
     pool.forEach((p, i) => { p.life = 0; sparks.setMatrixAt(i, hidden); sparks.setColorAt(i, colour.setHex(LEVELS[0])); });
     sparks.instanceMatrix.needsUpdate = true;
     flames.visible = false;
+    due = 0;
   };
   clear();
 
@@ -52,10 +55,11 @@ export function createEffects() {
         p.velocity.y -= GRAVITY * dt;
         sparks.setMatrixAt(i, p.life > 0 ? matrix.makeTranslation(p.position) : hidden);
       });
-      if (state.drift) {
+      due = state.drift ? due + dt * SPARK_RATE : 0;
+      if (due >= 1) {
         kart.updateWorldMatrix(true, false);
-        for (const side of [1, -1]) {
-          const i = next++ % SPARKS, p = pool[i];
+        for (; due >= 1; due--) {
+          const i = next++ % SPARKS, p = pool[i], side = i % 2 ? -1 : 1;
           p.life = SPARK_LIFE;
           kart.localToWorld(p.position.set(side * REAR.x, REAR.y, REAR.z));
           p.velocity.set((random() - 0.5) * 4, 1.5 + random() * 2, (random() - 0.5) * 4);

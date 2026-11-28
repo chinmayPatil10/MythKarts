@@ -104,3 +104,12 @@ test('a pad still jumps a crawling kart to boost speed', () => {
   const first = step(footing(i, { heading, speed: 2 }), gas, 0);
   expect(step(first, gas, 0).state.speed).toBeGreaterThanOrEqual(47.6 - 1e-9);
 });
+test('a straight head-on wall hit is counted once', () => {
+  for (const [i, speed] of [[600, 45], [600, 30], [1000, 56], [300, 15]] as const) for (const side of [1, -1]) {
+    const s = track.samples[i], heading = Math.atan2(s.tangent.x, s.tangent.z) + 1.5708 * side;
+    let f = footing(i, { x: s.pos.x + s.normal.x * 19 * side, z: s.pos.z + s.normal.z * 19 * side, heading, speed, vx: Math.sin(heading) * speed, vz: Math.cos(heading) * speed });
+    let hits = 0;
+    for (let k = 0; k < 180; k++) { const next = step(f, gas, 0); if (next.hit) hits++; f = next; }
+    expect(hits).toBe(1);
+  }
+});
