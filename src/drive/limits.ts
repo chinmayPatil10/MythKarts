@@ -25,6 +25,13 @@ export function createLimits(track: TrackModel, water: WaterModel) {
     line: (index: number): number => lines[index],
     /** How far the kart's centre may go. */
     limit: (index: number): number => lines[index] - KART_HALF_WIDTH,
+    /** The limit at a point near sample `index`, blended toward the next sample so it never steps. */
+    limitAt(x: number, z: number, index: number): number {
+      const s = track.samples[index], n = lines.length;
+      const along = ((x - s.pos.x) * s.tangent.x + (z - s.pos.z) * s.tangent.z) / Math.hypot(s.tangent.x, s.tangent.z);
+      const other = lines[(index + (along < 0 ? n - 1 : 1)) % n];
+      return lines[index] + (other - lines[index]) * Math.min(Math.abs(along) / step, 1) - KART_HALF_WIDTH;
+    },
   };
 }
 export type Limits = ReturnType<typeof createLimits>;

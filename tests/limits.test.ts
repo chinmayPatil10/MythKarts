@@ -29,6 +29,12 @@ test('no water is reachable off the bridge', () => {
       expect(heights.heightAt(s.pos.x + s.normal.x * l * side, s.pos.z + s.normal.z * l * side)).toBeGreaterThan(WATER_LEVEL);
   }
 });
+test('between samples the wall changes continuously', () => {
+  for (let d = -20; d < 20; d += 0.25) {
+    const at = (dist: number) => { const p = track.pointAt(dist); return limits.limitAt(p.x, p.z, track.nearestIndex(p.x, p.z)); };
+    expect(Math.abs(at(d + 0.25) - at(d))).toBeLessThan(0.4);
+  }
+});
 test('every return pose is inside the walls', () => { for (let i = 0; i < n; i++) expect(limits.limit(i)).toBeGreaterThan(0); });
 
 // a wall beside a straight track running along +Z, left normal +X

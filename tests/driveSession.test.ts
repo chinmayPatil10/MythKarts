@@ -24,7 +24,7 @@ test('a scripted lap stays on the road and takes 55 to 80 s', () => {
     expect(Math.abs(d.group.position.y - track.samples[index].pos.y)).toBeLessThan(0.6);
     expect(Math.abs(track.lateral(d.state.x, d.state.z, index))).toBeLessThan(10.6);
   }
-  expect(d.returns).toBe(0); expect(time).toBeGreaterThan(55); expect(time).toBeLessThan(80);
+  expect(d.returns).toBe(0); expect(d.hits).toBe(0); expect(time).toBeGreaterThan(55); expect(time).toBeLessThan(80);
 });
 test('a very slow frame moves at most a tenth of a second and stays sound', () => {
   const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
@@ -32,11 +32,10 @@ test('a very slow frame moves at most a tenth of a second and stays sound', () =
   const before = { ...d.state }; d.tick(30, gas, camera);
   expect(Math.hypot(d.state.x - before.x, d.state.z - before.z)).toBeLessThan(5); expect(Number.isFinite(d.group.quaternion.x)).toBe(true);
 });
-test('driving off the road into trouble puts the kart back, and R does too', () => {
+test('driving off the road ends against a wall, not back on the road, and R still works', () => {
   const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
-  for (let i = 0; i < 900 && d.returns === 0; i++) d.tick(1 / 60, { ...gas, steer: i < 20 ? 0 : i < 45 ? 1 : 0 }, camera);
-  expect(d.returns).toBe(1); expect(d.state.speed).toBeLessThan(2);
-  for (let i = 0; i < 60; i++) d.tick(1 / 60, gas, camera);
+  for (let i = 0; i < 600; i++) d.tick(1 / 60, { ...gas, steer: i < 20 ? 0 : i < 45 ? 1 : 0 }, camera);
+  expect(d.returns).toBe(0); expect(d.hits).toBeGreaterThan(0);
   d.reset(); expect(d.state.speed).toBe(0);
 });
 test('the kart is hidden until driving and keeps its place', () => {

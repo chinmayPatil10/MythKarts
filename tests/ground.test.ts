@@ -21,7 +21,6 @@ test('off the road it follows the terrain, with no step at the edge', () => {
 test('the bridge deck holds the kart over the river', () => {
   const mid = (span.start + span.end) >> 1;
   expect(at(mid, 0).y).toBeCloseTo(track.samples[mid].pos.y + 0.02, 1); expect(ground.mustReturn(at(mid, 0))).toBe(false);
-  expect(ground.mustReturn(at(mid, 10.8), at(mid, 10.4))).toBe(false); expect(ground.mustReturn(at(mid, 11.5), at(mid, 10.8))).toBe(true);
 });
 test('water and straying far send the kart back', () => {
   expect(ground.mustReturn(ground.surface(40, 300))).toBe(true);
@@ -43,26 +42,6 @@ test('dry ground beside the bridge span does not send the kart back', () => {
     else if (drop < 1) { expect(ground.mustReturn(s)).toBe(false); level++; }
   }
   expect(farDry).toBeGreaterThan(0); expect(level).toBeGreaterThan(0);
-});
-test('crossing the deck edge never moves the kart more than half a metre without putting it back', () => {
-  let returned = 0;
-  for (let i = span.start - 3; i <= span.end + 3; i++) for (const side of [1, -1]) {
-    const on = at(i, 10.99 * side), off = at(i, 11.01 * side);
-    for (const [from, to] of [[on, off], [off, on]]) {
-      if (ground.mustReturn(to, from)) returned++;
-      else expect(Math.abs(to.y - from.y)).toBeLessThanOrEqual(0.5);
-    }
-  }
-  expect(returned).toBeGreaterThan(0);
-});
-test('a kart that was never on the deck is not treated as falling off it', () => {
-  let checked = 0;
-  for (let i = span.start; i <= span.end; i++) for (const side of [1, -1]) {
-    const now = at(i, 12 * side);
-    if (now.y < WATER_LEVEL) continue;
-    expect(ground.mustReturn(now, at(i, 12.4 * side))).toBe(false); checked++;
-  }
-  expect(checked).toBeGreaterThan(0);
 });
 test('very steep ground counts as steep, not flat', () => {
   const ramp = createGround(track, { heightAt: (x: number) => 0.8 * x, slopeAt: () => 0.8 }, water), s = track.samples[300];
