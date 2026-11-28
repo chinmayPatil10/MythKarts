@@ -11,10 +11,12 @@ import { createGround, MAX_PROBE_DROP } from './ground';
 import { STEP, type KartState } from './handling';
 import { DEFAULT_SETTINGS, type DriveInput, type DriveSettings } from './input';
 import { createLimits } from './limits';
+import { distanceAlong, startRace, stepRace } from './race';
 import { createDriveStep } from './step';
 
 const MAX_FRAME = 0.1;
-const START_DIST = 26, START_LATERAL = 3.5;
+/** The grid: this far behind the start line, and left of the centre. */
+const START_BEHIND = 26, START_LATERAL = 3.5;
 const TILT_LONG = 1.5, TILT_SIDE = 1.2, TILT_LAG = 12;
 /** How far the kart body angles into a drift, and the hop as one starts. */
 const DRIFT_ANGLE = 0.4, HOP_HEIGHT = 0.5, HOP_TIME = 0.25;
@@ -32,11 +34,14 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
   const effects = createEffects();
   kart.group.add(effects.flames);
 
-  const startIndex = Math.round(START_DIST / (track.length / track.samples.length)), start = track.samples[startIndex];
-  let state: KartState = {
+  const startIndex = track.samples.length - Math.round(START_BEHIND / (track.length / track.samples.length));
+  const start = track.samples[startIndex];
+  const grid: KartState = {
     ...ground.returnPose(startIndex),
     x: start.pos.x + start.normal.x * START_LATERAL, z: start.pos.z + start.normal.z * START_LATERAL,
   };
+  const newRace = () => startRace(distanceAlong(track, grid.x, grid.z, startIndex), track.length);
+  let state = grid, race = newRace();
   let index = startIndex, pending = 0, returns = 0, snap = true, touching = false, hits = 0;
   let hop = 0;
   /** The state one step before `state`; the kart is drawn between the two. */
@@ -88,6 +93,17 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     extras: effects.sparks,
     settings: { ...DEFAULT_SETTINGS } as DriveSettings,
     get state() { return state; },
+    get race() { return race; },
+    /** After the finish: back to the grid for a new race. False, with nothing changed, before then. */
+    raceAgain(): boolean {
+      if (!race.finished) return false;
+      state = previous = grid;
+      race = newRace();
+      index = startIndex; pending = 0; snap = true; touching = false;
+      calm();
+      stand(1, 1);
+      return true;
+    },
     /** Times the kart has been put back on the road without being asked. */
     get returns() { return returns; },
     /** Times the kart has hit a wall. */
@@ -115,6 +131,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
         previous = state;
         const next = drive({ state, index, touching }, input, this.settings.hill);
         ({ state, index, touching } = next);
+        race = stepRace(race, distanceAlong(track, state.x, state.z, index), track.length);
         if (state.drift && !previous.drift) hop = HOP_TIME;
         if (next.hit) hits++;
         if (next.returned) { previous = state; snap = true; returns++; calm(); }

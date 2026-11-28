@@ -11,13 +11,19 @@ import { buildTrack } from '../src/track/trackModel';
 const track = buildTrack(OLYMPUS_POINTS), water = buildWater(WORLD_SEED), heights = buildHeightField(buildRoadField(track), WORLD_SEED, water);
 const gas: DriveInput = { throttle: true, brake: false, steer: 0 };
 
+/** Steers for a point 22 m ahead on the centre line, with the gas held. */
+const autodrive = (d: ReturnType<typeof createDrive>): DriveInput => {
+  const index = track.nearestIndex(d.state.x, d.state.z);
+  const aim = track.pointAt(track.samples[index].dist + 22), want = Math.atan2(aim.x - d.state.x, aim.z - d.state.z);
+  const off = Math.atan2(Math.sin(want - d.state.heading), Math.cos(want - d.state.heading));
+  return { ...gas, steer: off > 0.03 ? 1 : off < -0.03 ? -1 : 0 };
+};
+
 test('a scripted lap stays on the road and takes 55 to 80 s', () => {
   const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
   let index = track.nearestIndex(d.state.x, d.state.z), travelled = 0, time = 0;
   while (travelled < track.length && time < 120) {
-    const aim = track.pointAt(track.samples[index].dist + 22), want = Math.atan2(aim.x - d.state.x, aim.z - d.state.z);
-    const off = Math.atan2(Math.sin(want - d.state.heading), Math.cos(want - d.state.heading));
-    d.tick(1 / 60, { ...gas, steer: off > 0.03 ? 1 : off < -0.03 ? -1 : 0 }, camera); time += 1 / 60;
+    d.tick(1 / 60, autodrive(d), camera); time += 1 / 60;
     const next = track.nearestIndex(d.state.x, d.state.z, index);
     travelled += ((next - index + track.samples.length * 1.5) % track.samples.length - track.samples.length / 2) * (track.length / track.samples.length);
     index = next;
@@ -88,4 +94,30 @@ test('a drift starts with a small hop', () => {
   let highest = 0;
   for (let i = 0; i < 30; i++) { d.tick(1 / 60, { ...gas, steer: 1, drift: true }, camera); highest = Math.max(highest, d.group.children[0].position.y); }
   expect(highest).toBeGreaterThan(0.4); expect(highest).toBeLessThanOrEqual(0.5); expect(d.group.children[0].position.y).toBe(0);
+});
+test('the kart starts 26 m before the line', () => {
+  const d = createDrive(track, heights, water);
+  expect(d.race.progress).toBeGreaterThan(-28); expect(d.race.progress).toBeLessThan(-24);
+});
+test('a scripted three-lap race finishes, and only then can start again', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  const home = [d.state.x, d.state.z];
+  for (let i = 0; i < 600; i++) d.tick(1 / 60, autodrive(d), camera);
+  expect(d.raceAgain()).toBe(false);
+  for (let i = 0; i < 60 * 250 && !d.race.finished; i++) d.tick(1 / 60, autodrive(d), camera);
+  expect(d.race.laps.length).toBe(3);
+  d.race.laps.forEach((lap) => { expect(lap).toBeGreaterThan(55); expect(lap).toBeLessThan(80); });
+  expect(d.raceAgain()).toBe(true);
+  expect([d.state.x, d.state.z, d.state.speed]).toEqual([...home, 0]);
+  expect([d.race.started, d.race.time, d.race.laps.length]).toEqual([false, 0, 0]);
+}, 30000);
+test('leaving drive view, R and a long frame keep the race honest', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  for (let i = 0; i < 180; i++) d.tick(1 / 60, autodrive(d), camera);
+  const { time, progress } = d.race; expect(time).toBeGreaterThan(0.5);
+  d.leave(); d.enter(camera); expect(d.race.time).toBe(time);
+  d.reset(); d.tick(1 / 60, { ...gas, throttle: false }, camera);
+  expect(Math.abs(d.race.progress - progress)).toBeLessThan(3);
+  const before = d.race.time; d.tick(30, gas, camera);
+  expect(d.race.time - before).toBeLessThanOrEqual(0.11);
 });
