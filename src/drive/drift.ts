@@ -11,8 +11,10 @@ export type DriftState = {
   boost: number;
   /** The drift key must be released before it can start another drift. */
   latch: boolean;
+  /** A boost has just been given: the speed jumps once. */
+  kick: boolean;
 };
-export const NO_DRIFT: DriftState = { drift: 0, charge: 0, lean: 0, boost: 0, latch: false };
+export const NO_DRIFT: DriftState = { drift: 0, charge: 0, lean: 0, boost: 0, latch: false, kick: false };
 
 /** Boost speeds (m/s): the top speed, and the speed it jumps to. */
 export const BOOST_TOP = 56, BOOST_FLOOR = 47.6;
@@ -26,15 +28,16 @@ export const boostFor = (charge: number): 0 | 0.6 | 1.1 | 1.7 => (charge > 2.4 ?
 export function stepDrift(s: DriftState, input: DriveInput, speed: number, offRoad: boolean): DriftState {
   const held = !!input.drift, latch = s.latch && held;
   let { drift, charge, lean } = s;
-  let boost = Math.max(s.boost - STEP, 0);
+  let boost = Math.max(s.boost - STEP, 0), kick = s.kick;
   if (!drift) {
     if (held && !latch && input.steer !== 0 && speed > START_SPEED) { drift = input.steer; charge = 0; }
   } else if (!held || speed < KEEP_SPEED) {
     boost = Math.max(boost, boostFor(charge));
+    kick ||= boostFor(charge) > 0;
     drift = 0; charge = 0;
   }
   if (drift && !offRoad) charge += (input.steer === drift ? CHARGE_INTO : CHARGE_OTHERWISE) * STEP;
   lean = drift > lean ? Math.min(lean + STEP / EASE, drift) : Math.max(lean - STEP / EASE, drift);
   if (input.brake) boost = 0;
-  return { drift, charge, lean, boost, latch };
+  return { drift, charge, lean, boost, latch, kick };
 }

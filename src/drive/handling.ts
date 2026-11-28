@@ -49,7 +49,8 @@ export function stepKart(s: KartState, input: DriveInput, grade: number, strengt
   else if (speed > cap) speed = Math.max(speed - bleed * STEP, cap);
   if (input.brake) speed = Math.max(speed - (speed > 0 ? BRAKE : REVERSE) * STEP, -MAX_REVERSE);
   if (!input.throttle && !input.brake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
-  if (boosting) speed = Math.max(speed, Math.min(BOOST_FLOOR * hill, cap));
+  // the jump happens once, so a wall hit during a boost still costs speed
+  if (boosting && sliding.kick) speed = Math.max(speed, Math.min(BOOST_FLOOR * hill, cap));
 
   const fast = Math.abs(speed);
   const authority = Math.min(fast / 10, 1) * (1 - 0.35 * Math.min(fast / STEER_FADE_SPEED, 1))
@@ -63,5 +64,5 @@ export function stepKart(s: KartState, input: DriveInput, grade: number, strengt
   const pull = 1 - Math.exp(-(GRIP - (GRIP - DRIFT_GRIP) * into) * STEP);
   const vx = s.vx + (Math.sin(heading) * speed - s.vx) * pull;
   const vz = s.vz + (Math.cos(heading) * speed - s.vz) * pull;
-  return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed, steer, ...sliding };
+  return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed, steer, ...sliding, kick: false };
 }

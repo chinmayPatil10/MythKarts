@@ -46,7 +46,7 @@ Sound (#18). Items (#17). Bots (#8). Lap counting and the full race HUD (#7). Ca
 
 ## Boost
 
-- Speed jumps to at least 47.6 m/s and the cap is 56 m/s (adjusted by hills like normal top speed).
+- Speed jumps to at least 47.6 m/s once, as the boost is given, and the cap is 56 m/s (adjusted by hills like normal top speed).
 - A new boost lasts the longer of what is left and what is given.
 - It ignores the off-road slowdown. Braking ends it. A wall hit does not.
 - When it ends, speed falls back at 18 m/s².

@@ -90,3 +90,17 @@ test('boosting hard into walls never passes a limit or jumps', () => {
     }
   }
 }, 30_000);
+test('a wall hit during a boost still costs speed, which then returns by ordinary acceleration', () => {
+  const i = 600, s = track.samples[i], heading = Math.atan2(s.tangent.x, s.tangent.z) + 1.57;
+  let f = footing(i, { x: s.pos.x + s.normal.x * 19, z: s.pos.z + s.normal.z * 19, heading, speed: 45, vx: Math.sin(heading) * 45, vz: Math.cos(heading) * 45, boost: 1.7 });
+  for (let k = 0; k < 120 && !(f as { hit?: boolean }).hit; k++) f = step(f, gas, 0);
+  const after = f.state.speed;
+  expect(after).toBeLessThan(35); expect(f.state.boost).toBeGreaterThan(1);
+  for (let k = 0; k < 30; k++) { f = step(f, gas, 0); expect(f.state.speed).toBeLessThanOrEqual(after + 20 * (k + 1) / 120 + 1e-9); }
+});
+test('a pad still jumps a crawling kart to boost speed', () => {
+  const p = padSamples(track)[0], i = track.nearestIndex(p.pos.x, p.pos.z);
+  const heading = Math.atan2(p.tangent.x, p.tangent.z);
+  const first = step(footing(i, { heading, speed: 2 }), gas, 0);
+  expect(step(first, gas, 0).state.speed).toBeGreaterThanOrEqual(47.6 - 1e-9);
+});
