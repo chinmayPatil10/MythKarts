@@ -88,6 +88,7 @@ function start(r: WebGLRenderer) {
     if (view) showcase.setCount(0);
     if (e.code === 'KeyK' && isPlainKey(e)) cycleKarts();
     if (e.code === 'KeyM' && isPlainKey(e)) measureKarts();
+    if (e.code === 'KeyN' && isPlainKey(e)) showcase.next();
   });
 
   window.addEventListener('keyup', (e) => driveKeys.up(e.code));

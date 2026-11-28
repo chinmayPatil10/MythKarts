@@ -1,19 +1,25 @@
 import { Group, PerspectiveCamera, Vector3 } from 'three';
 import type { TrackModel } from '../track/trackModel';
-import { boltRacer } from './boltRacer';
 import { createKart, type Kart } from './kart';
 import { closeKarts, placeOnTrack } from './placement';
+import { ROSTER } from './roster';
 
 export type ShowcaseCount = 0 | 1 | 8;
 export type Showcase = {
   group: Group;
   readonly count: ShowcaseCount;
   setCount(n: ShowcaseCount): void;
+  /** With one kart showing, shows the next of the roster. */
+  next(): void;
+  /** The names of the karts showing. */
+  names(): string[];
   /** Moves wheels, picks detail by distance and writes the camera pose; does nothing to the camera when count is 0. */
   tick(dt: number, camera: PerspectiveCamera): void;
 };
 
 const SHOW_SPEED = 6, ONE_AT = 32;
+/** The roster entries in the pack of eight: all three eras, mixed. */
+const PACK_ORDER = [0, 4, 8, 1, 5, 9, 2, 6];
 /** Half of what must fit across the picture, and how far the nearest of it is from the camera. */
 const PACK = { half: 5, distance: 9 }, SINGLE = { half: 2.6, distance: 6 };
 
@@ -27,7 +33,20 @@ function fitWidth(camera: PerspectiveCamera, need: { half: number; distance: num
 export function createShowcase(track: TrackModel): Showcase {
   const group = new Group();
   group.name = 'kart-showcase';
-  let karts: Kart[] = [], count: ShowcaseCount = 0, time = 0;
+  let karts: Kart[] = [], names: string[] = [], count: ShowcaseCount = 0, time = 0, single = 0;
+
+  const fill = (n: ShowcaseCount) => {
+    group.clear();
+    const designs = n === 1 ? [ROSTER[single]] : PACK_ORDER.slice(0, n).map((i) => ROSTER[i]);
+    names = designs.map((d) => d.name);
+    karts = designs.map((design, i) => {
+      const kart = createKart(design.build);
+      if (n === 1) placeOnTrack(kart.group, track, ONE_AT, 0);
+      else placeOnTrack(kart.group, track, 18 + Math.floor(i / 2) * 9 + (i % 2) * 2, i % 2 ? -3 : 3);
+      group.add(kart.group);
+      return kart;
+    });
+  };
 
   const aim = (camera: PerspectiveCamera) => {
     if (count === 8) {
@@ -48,15 +67,14 @@ export function createShowcase(track: TrackModel): Showcase {
     setCount(n) {
       if (n === count) return;
       count = n;
-      group.clear();
-      karts = Array.from({ length: n }, (_, i) => {
-        const kart = createKart(boltRacer);
-        if (n === 1) placeOnTrack(kart.group, track, ONE_AT, 0);
-        else placeOnTrack(kart.group, track, 18 + Math.floor(i / 2) * 9 + (i % 2) * 2, i % 2 ? -3 : 3);
-        group.add(kart.group);
-        return kart;
-      });
+      fill(n);
     },
+    next() {
+      if (count !== 1) return;
+      single = (single + 1) % ROSTER.length;
+      fill(count);
+    },
+    names: () => [...names],
     tick(dt, camera) {
       if (!count) return;
       time += dt;

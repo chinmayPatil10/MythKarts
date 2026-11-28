@@ -46,3 +46,11 @@ test.each([0.5, 0.6, 1, 1.6])('every kart fits the picture at aspect %s', (aspec
   s.group.traverse((o) => { if (o.name === 'outline' && o.visible) outlines++; });
   expect(outlines).toBeGreaterThan(0);
 });
+test('the eight karts are eight different designs, and the single kart steps through all twelve', () => {
+  const s = createShowcase(track);
+  s.setCount(8); expect(new Set(s.names()).size).toBe(8);
+  s.setCount(1);
+  const seen = new Set<string>();
+  for (let i = 0; i < 12; i++) { seen.add(s.names()[0]); s.next(); expect(s.group.children.length).toBe(1); }
+  expect(seen.size).toBe(12);
+});
