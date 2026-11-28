@@ -58,7 +58,7 @@ Beyond 10.6 m from the centre (past the curbs), and not on the bridge, the top-s
 ## Barriers
 
 - Tyre stacks in red and white along the wall line on the **outside** of corners tighter than 80 m radius.
-- A striped fence along the narrowing approaches to the bridge, meeting the railings.
+- A striped fence along the narrowing approaches to the bridge, meeting the railings, and along the narrowing at the start arch (added after code review).
 - Everywhere else the wall is invisible.
 - Drawn with instancing, at most 2 extra draw calls.
 

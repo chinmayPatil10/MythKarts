@@ -22,6 +22,8 @@ export function createLimits(track: TrackModel, water: WaterModel) {
     return Math.min(narrowed(RAILINGS, fromBridge, BRIDGE_TAPER), narrowed(ARCH_POSTS, fromArch, ARCH_TAPER));
   });
   return {
+    /** The samples where the walls are the bridge railings. */
+    deck: { start: span.start - DECK_OVERHANG, end: span.end + DECK_OVERHANG },
     /** Wall line (m from the centre) at a sample. */
     line: (index: number): number => lines[index],
     /** How far the kart's centre may go. */
