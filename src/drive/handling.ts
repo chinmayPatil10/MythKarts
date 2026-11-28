@@ -8,11 +8,14 @@ const ACCELERATION = 20, OVER_CAP = 18, BRAKE = 34, REVERSE = 12, MAX_REVERSE = 
 const STEERING = 2, GRIP = 7.5, STEER_FADE_SPEED = 56;
 /** Share of top speed lost per unit of grade at hill strength 1: about 8 % on an 11.6 % climb. */
 const HILL = 0.69;
+/** Steep ground off the road must not reverse or double the top speed. */
+const MIN_HILL_FACTOR = 0.5, MAX_HILL_FACTOR = 1.5;
 
 export type KartState = { x: number; z: number; vx: number; vz: number; heading: number; speed: number };
 
 /** Top speed on a slope; `grade` is rise per metre in the direction the kart faces. */
-export const speedCap = (grade: number, strength: number): number => TOP_SPEED * (1 - strength * HILL * grade);
+export const speedCap = (grade: number, strength: number): number =>
+  TOP_SPEED * Math.min(MAX_HILL_FACTOR, Math.max(MIN_HILL_FACTOR, 1 - strength * HILL * grade));
 
 /** One fixed step of arcade handling: speed, then heading, then grip, then position. */
 export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number): KartState {

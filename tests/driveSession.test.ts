@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { WORLD_SEED } from '../src/config';
 import type { DriveInput } from '../src/drive/input';
 import { createDrive } from '../src/drive/session';
@@ -43,4 +43,29 @@ test('the kart is hidden until driving and keeps its place', () => {
   const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); expect(d.group.visible).toBe(false);
   d.enter(camera); for (let i = 0; i < 60; i++) d.tick(1 / 60, gas, camera); const z = d.state.z, x = d.state.x;
   d.leave(); expect(d.group.visible).toBe(false); d.enter(camera); expect([d.state.x, d.state.z]).toEqual([x, z]);
+});
+const drawnHeading = (d: ReturnType<typeof createDrive>) => { const f = new Vector3(0, 0, 1).applyQuaternion(d.group.quaternion); return Math.atan2(f.x, f.z); };
+test('the drawn kart moves smoothly when frame times vary', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  for (let i = 0; i < 90; i++) d.tick(1 / 60, gas, camera);
+  const speeds: number[] = [];
+  for (let i = 0; i < 16; i++) {
+    const dt = 1 / 60 + (i % 2 ? 0.003 : -0.003), before = d.group.position.clone();
+    d.tick(dt, gas, camera);
+    speeds.push(Math.hypot(d.group.position.x - before.x, d.group.position.z - before.z) / dt);
+  }
+  speeds.slice(1).forEach((v, i) => expect(Math.abs(v - speeds[i])).toBeLessThan(1));
+});
+test('the kart points where it steers, without a lag', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  for (let i = 0; i < 60; i++) d.tick(1 / 60, gas, camera);
+  for (let i = 0; i < 20; i++) d.tick(1 / 60, { ...gas, steer: 1 }, camera);
+  const off = drawnHeading(d) - d.state.heading;
+  expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))).toBeLessThan(0.025);
+});
+test('coming back to drive mode, the kart is standing still', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  for (let i = 0; i < 60; i++) d.tick(1 / 60, gas, camera);
+  d.leave(); d.enter(camera);
+  expect([d.state.speed, d.state.vx, d.state.vz]).toEqual([0, 0, 0]);
 });

@@ -1,4 +1,4 @@
-import { WORLD_SEED } from '../src/config';
+import { WATER_LEVEL, WORLD_SEED } from '../src/config';
 import { createGround } from '../src/drive/ground';
 import { buildHeightField } from '../src/terrain/heightField';
 import { buildRoadField } from '../src/terrain/roadField';
@@ -33,4 +33,14 @@ test('being put back never triggers another return', () => {
     expect(ground.mustReturn(s)).toBe(false); expect(p.speed).toBe(0);
     expect(Math.sin(p.heading) * track.samples[i].tangent.x + Math.cos(p.heading) * track.samples[i].tangent.z).toBeGreaterThan(0.9);
   }
+});
+test('dry ground beside the bridge span does not send the kart back', () => {
+  let farDry = 0, level = 0;
+  for (let i = span.start; i <= span.end; i++) for (const lat of [30, -30, 11.5, -11.5]) {
+    const s = at(i, lat), drop = track.samples[s.index].pos.y - s.y;
+    if (s.y < WATER_LEVEL) continue;
+    if (Math.abs(lat) === 30) { expect(ground.mustReturn(s)).toBe(false); farDry++; }
+    else if (drop < 1) { expect(ground.mustReturn(s)).toBe(false); level++; }
+  }
+  expect(farDry).toBeGreaterThan(0); expect(level).toBeGreaterThan(0);
 });

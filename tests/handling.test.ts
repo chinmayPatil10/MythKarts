@@ -31,3 +31,7 @@ test('at 45 m/s the turn rate is about 1.44 rad/s', () => {
   const fast = run(still, gas, 10), next = stepKart(fast, { ...gas, steer: 1 }, 0, 1);
   expect((next.heading - fast.heading) / STEP).toBeCloseTo(2 * (1 - 0.35 * 45 / 56), 2);
 });
+test('the hill effect stays within half and one and a half of top speed', () => {
+  expect(speedCap(0.49, 3)).toBe(22.5); expect(speedCap(-0.49, 3)).toBe(67.5);
+  expect(run(still, none, 1, 0.49, 3).speed).toBe(0);
+});

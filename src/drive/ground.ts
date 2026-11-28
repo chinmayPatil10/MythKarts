@@ -8,6 +8,8 @@ const ROAD_LIFT = 0.02;
 /** Distances from the centre line (m). */
 const ROAD_EDGE = ROAD_HALF_WIDTH + CURB_WIDTH, DECK_EDGE = ROAD_EDGE + 0.4;
 const EDGE_BLEND = 1, MAX_AWAY = 60, DECK_OVERHANG = 3;
+/** Just past the deck edge, ground this far below the deck means the kart has fallen off. */
+const FALL_ZONE = 3, FALL_DROP = 1.5;
 
 export type Surface = {
   y: number;
@@ -43,7 +45,9 @@ export function createGround(track: TrackModel, heights: HeightField, water: Wat
 
     mustReturn(s: Surface): boolean {
       const overRiver = s.index >= span.start && s.index <= span.end;
-      return (overRiver && Math.abs(s.lateral) > DECK_EDGE) || s.y < WATER_LEVEL || s.away > MAX_AWAY;
+      const past = Math.abs(s.lateral) - DECK_EDGE;
+      const fellOff = overRiver && past > 0 && past < FALL_ZONE && track.samples[s.index].pos.y - s.y > FALL_DROP;
+      return fellOff || s.y < WATER_LEVEL || s.away > MAX_AWAY;
     },
 
     /** On the centre line at sample `index`, stopped, facing forward. */
