@@ -6,8 +6,10 @@ import type { WaterModel } from '../terrain/water';
 import type { TrackModel } from '../track/trackModel';
 import { createChaseCamera } from './camera';
 import { createGround, MAX_PROBE_DROP } from './ground';
-import { STEP, stepKart, type KartState } from './handling';
+import { STEP, type KartState } from './handling';
 import { DEFAULT_SETTINGS, type DriveInput, type DriveSettings } from './input';
+import { createLimits } from './limits';
+import { createDriveStep } from './step';
 
 const MAX_FRAME = 0.1;
 const START_DIST = 26, START_LATERAL = 3.5;
@@ -16,6 +18,7 @@ const TILT_LONG = 1.5, TILT_SIDE = 1.2, TILT_LAG = 12;
 /** The drivable kart: fixed handling steps on the ground, returns to the road, and its chase camera. */
 export function createDrive(track: TrackModel, heights: HeightField, water: WaterModel) {
   const ground = createGround(track, heights, water), chase = createChaseCamera(heights);
+  const drive = createDriveStep(track, ground, createLimits(track, water));
   const kart = createKart(boltRacer);
   kart.setDetail(true);
   const group = new Group();
@@ -28,7 +31,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     ...ground.returnPose(startIndex),
     x: start.pos.x + start.normal.x * START_LATERAL, z: start.pos.z + start.normal.z * START_LATERAL,
   };
-  let index = startIndex, pending = 0, returns = 0, snap = true;
+  let index = startIndex, pending = 0, returns = 0, snap = true, touching = false, hits = 0;
   /** The state one step before `state`; the kart is drawn between the two. */
   let previous = state;
 
@@ -65,8 +68,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
   const follow = (camera: PerspectiveCamera, settings: DriveSettings, dt: number) =>
     chase.update(camera, { position: group.position, heading: drawn.heading, speed: drawn.speed }, settings, dt, snap);
 
-  const putBack = () => { state = previous = ground.returnPose(index); snap = true; };
-  const putAndCount = () => { putBack(); returns++; };
+  const putBack = () => { state = previous = ground.returnPose(index); snap = true; touching = false; };
 
   return {
     group,
@@ -74,6 +76,8 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     get state() { return state; },
     /** Times the kart has been put back on the road without being asked. */
     get returns() { return returns; },
+    /** Times the kart has hit a wall. */
+    get hits() { return hits; },
     enter(camera: PerspectiveCamera): void {
       group.visible = true;
       stand(1, 1);
@@ -85,19 +89,18 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     leave(): void {
       group.visible = false;
       pending = 0;
+      touching = false;
       state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0 };
     },
     reset(): void { putBack(); stand(1, 1); },
     tick(dt: number, input: DriveInput, camera: PerspectiveCamera): void {
       const frame = Math.min(dt, MAX_FRAME);
       for (pending += frame; pending >= STEP - 1e-9; pending -= STEP) {
-        const before = ground.surface(state.x, state.z, index);
-        const grade = ground.grade(state.x, state.z, state.heading, index);
         previous = state;
-        state = stepKart(state, input, grade, this.settings.hill);
-        const surface = ground.surface(state.x, state.z, index);
-        index = surface.index;
-        if (ground.mustReturn(surface, before)) putAndCount();
+        const next = drive({ state, index, touching }, input, this.settings.hill);
+        ({ state, index, touching } = next);
+        if (next.hit) hits++;
+        if (next.returned) { previous = state; snap = true; returns++; }
       }
       const alpha = Math.min(1, Math.max(0, pending / STEP));
       stand(snap ? 1 : alpha, snap ? 1 : 1 - Math.exp(-TILT_LAG * frame));

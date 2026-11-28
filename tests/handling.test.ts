@@ -47,3 +47,7 @@ test('the hill effect stays within half and one and a half of top speed', () => 
   expect(speedCap(0.49, 3)).toBe(22.5); expect(speedCap(-0.49, 3)).toBe(67.5);
   expect(run(still, none, 1, 0.49, 3).speed).toBe(0);
 });
+test('off the road the top speed halves and extra speed falls at 40 m/s²', () => {
+  let s = still; for (let i = 0; i < 1200; i++) s = stepKart(s, gas, 0, 1, true); expect(s.speed).toBeCloseTo(22.5, 5);
+  let f = run(still, gas, 10); for (let i = 0; i < 12; i++) f = stepKart(f, gas, 0, 1, true); expect(f.speed).toBeCloseTo(45 - 4, 5);
+});

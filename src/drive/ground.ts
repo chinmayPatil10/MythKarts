@@ -6,10 +6,9 @@ import type { KartState } from './handling';
 
 const ROAD_LIFT = 0.02;
 /** Distances from the centre line (m). */
-const ROAD_EDGE = ROAD_HALF_WIDTH + CURB_WIDTH, DECK_EDGE = ROAD_EDGE + 0.4;
+export const ROAD_EDGE = ROAD_HALF_WIDTH + CURB_WIDTH;
+const DECK_EDGE = ROAD_EDGE + 0.4;
 const EDGE_BLEND = 1, MAX_AWAY = 60, DECK_OVERHANG = 3;
-/** A bigger height jump than this across the deck edge puts the kart back. */
-const DECK_JUMP = 0.5;
 const GRADE_REACH = 2, MAX_GRADE_SEEN = 0.5;
 /** A probe further than this from the ground under the kart on the bridge is over the edge. */
 export const MAX_PROBE_DROP = 1.2;
@@ -28,7 +27,6 @@ export type Surface = {
 export function createGround(track: TrackModel, heights: HeightField, water: WaterModel) {
   const span = bridgeSpan(track, water);
 
-  const onDeck = (s: Surface) => s.onBridge && Math.abs(s.lateral) <= DECK_EDGE;
   const ground = {
     surface(x: number, z: number, guess?: number): Surface {
       const index = track.nearestIndex(x, z, guess), s = track.samples[index];
@@ -57,15 +55,8 @@ export function createGround(track: TrackModel, heights: HeightField, water: Wat
       return Math.min(MAX_GRADE_SEEN, Math.max(-MAX_GRADE_SEEN, (ahead - behind) / (GRADE_REACH * 2)));
     },
 
-    /**
-     * `previous` is where the kart was a step ago: falling off the deck, or popping up
-     * onto it from lower ground, needs to know which side it came from.
-     */
-    mustReturn(s: Surface, previous?: Surface): boolean {
-      if (previous?.onBridge && s.onBridge && onDeck(previous) !== onDeck(s)) {
-        const [deck, beside] = onDeck(s) ? [s, previous] : [previous, s];
-        if (deck.y - beside.y > DECK_JUMP) return true;
-      }
+    /** The safety nets; walls keep the kart from getting here in normal driving. */
+    mustReturn(s: Surface): boolean {
       return s.y < WATER_LEVEL || s.away > MAX_AWAY;
     },
 

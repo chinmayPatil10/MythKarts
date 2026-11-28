@@ -10,6 +10,8 @@ const STEERING = 2, GRIP = 7.5, STEER_FADE_SPEED = 56;
 const STEER_IN = 0.2, STEER_OUT = 0.1;
 /** Extra share of turn rate removed at top speed, to calm the kart when it is fast. */
 const HIGH_SPEED_CALM = 0.2;
+/** Off the road the top speed is halved and extra speed falls away faster. */
+const OFF_ROAD_FACTOR = 0.5, OFF_ROAD_OVER_CAP = 40;
 /** Share of top speed lost per unit of grade at hill strength 1: about 8 % on an 11.6 % climb. */
 const HILL = 0.69;
 /** Steep ground off the road must not reverse or double the top speed. */
@@ -33,11 +35,11 @@ export const speedCap = (grade: number, strength: number): number =>
   TOP_SPEED * Math.min(MAX_HILL_FACTOR, Math.max(MIN_HILL_FACTOR, 1 - strength * HILL * grade));
 
 /** One fixed step of arcade handling: speed, then steering and heading, then grip, then position. */
-export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number): KartState {
-  const cap = speedCap(grade, strength);
+export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false): KartState {
+  const cap = speedCap(grade, strength) * (offRoad ? OFF_ROAD_FACTOR : 1);
   let speed = s.speed;
   if (input.throttle && speed < cap) speed = Math.min(speed + ACCELERATION * STEP, cap);
-  else if (speed > cap) speed = Math.max(speed - OVER_CAP * STEP, cap);
+  else if (speed > cap) speed = Math.max(speed - (offRoad ? OFF_ROAD_OVER_CAP : OVER_CAP) * STEP, cap);
   if (input.brake) speed = Math.max(speed - (speed > 0 ? BRAKE : REVERSE) * STEP, -MAX_REVERSE);
   if (!input.throttle && !input.brake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
 

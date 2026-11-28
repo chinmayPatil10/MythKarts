@@ -1,0 +1,25 @@
+import type { TrackModel } from '../track/trackModel';
+import { ROAD_EDGE, type Ground } from './ground';
+import { stepKart, type KartState } from './handling';
+import type { DriveInput } from './input';
+import { resolveWall, type Limits } from './limits';
+
+/** A kart and where it stands: its nearest track sample and whether it is against a wall. */
+export type Footing = { state: KartState; index: number; touching: boolean };
+
+/** One fixed step: handling (slower off the road), then the walls, then the safety nets. */
+export function createDriveStep(track: TrackModel, ground: Ground, limits: Limits) {
+  return (from: Footing, input: DriveInput, hill: number): Footing & { hit: boolean; returned: boolean } => {
+    const before = ground.surface(from.state.x, from.state.z, from.index);
+    const offRoad = !before.onBridge && Math.abs(before.lateral) > ROAD_EDGE;
+    const grade = ground.grade(from.state.x, from.state.z, from.state.heading, before.index);
+    const moved = stepKart(from.state, input, grade, hill, offRoad);
+    let surface = ground.surface(moved.x, moved.z, before.index);
+    const limit = limits.limitAt(moved.x, moved.z, surface.index);
+    const wall = resolveWall(moved, track.samples[surface.index], limit, from.touching, limits.slope(surface.index));
+    if (wall.state !== moved) surface = ground.surface(wall.state.x, wall.state.z, surface.index);
+    if (ground.mustReturn(surface))
+      return { state: ground.returnPose(surface.index), index: surface.index, touching: false, hit: false, returned: true };
+    return { state: wall.state, index: surface.index, touching: wall.touching, hit: wall.hit, returned: false };
+  };
+}
