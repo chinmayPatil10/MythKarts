@@ -1,6 +1,6 @@
 import { Quaternion, Vector3, type Camera } from 'three';
 
-export type ViewMode = 'tour' | 'fly' | 'karts';
+export type ViewMode = 'tour' | 'fly' | 'karts' | 'drive';
 
 /** Remembers the view that was left, so it can be put back with its camera pose. */
 export function createViewMemory() {

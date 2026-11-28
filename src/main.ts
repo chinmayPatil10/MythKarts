@@ -1,11 +1,13 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { TOUR_SPEED } from './config';
+import { adjustSettings, createDriveKeys } from './drive/input';
+import { createDrive } from './drive/session';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
-import { isPlainKey } from './viewer/keys';
+import { isPlainKey, viewKey } from './viewer/keys';
 import { createViewMemory, type ViewMode } from './viewer/viewMemory';
 import { buildWorld } from './world/world';
 
@@ -36,6 +38,11 @@ function start(r: WebGLRenderer) {
   const showcase = createShowcase(world.track);
   scene.add(showcase.group);
 
+  const drive = createDrive(world.track, world.heights, world.water);
+  scene.add(drive.group);
+  const driveKeys = createDriveKeys();
+  const normalFov = camera.fov;
+
   let mode: ViewMode = 'tour';
   let tourStart = performance.now();
   const viewBeforeKarts = createViewMemory();
@@ -47,12 +54,41 @@ function start(r: WebGLRenderer) {
 
   fly.attach(r.domElement, () => mode === 'fly');
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Digit1' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
-    if (e.code === 'Digit2' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
-    if (e.code === 'Digit1' || e.code === 'Digit2') showcase.setCount(0);
+    if (e.code === 'Digit3' && mode !== 'drive' && isPlainKey(e)) startDriving();
+    if (mode === 'drive') {
+      // the Cmd key itself goes through, so that it can release the held keys
+      const shortcut = !e.code.startsWith('Meta') && (e.metaKey || e.ctrlKey || e.altKey);
+      if (!shortcut && driveKeys.down(e.code)) e.preventDefault();
+      if (isPlainKey(e)) {
+        if (e.code === 'KeyR') drive.reset();
+        drive.settings = adjustSettings(drive.settings, e.code);
+      }
+    }
+    const view = viewKey(e);
+    if (view && mode === 'drive') stopDriving();
+    if (view === 'tour' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
+    if (view === 'fly' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
+    if (view) showcase.setCount(0);
     if (e.code === 'KeyK' && isPlainKey(e)) cycleKarts();
     if (e.code === 'KeyM' && isPlainKey(e)) measureKarts();
   });
+
+  window.addEventListener('keyup', (e) => driveKeys.up(e.code));
+  window.addEventListener('blur', () => driveKeys.clear());
+
+  function startDriving() {
+    showcase.setCount(0);
+    mode = 'drive';
+    drive.enter(camera);
+  }
+
+  /** Hides the player's kart, releases its keys and puts the normal field of view back. */
+  function stopDriving() {
+    drive.leave();
+    driveKeys.clear();
+    camera.fov = normalFov;
+    camera.updateProjectionMatrix();
+  }
 
   /** K: no karts → one → eight → none. */
   function cycleKarts() {
@@ -60,10 +96,12 @@ function start(r: WebGLRenderer) {
     showcase.setCount(next);
     if (next) {
       if (mode !== 'karts') viewBeforeKarts.save(mode, camera, tourStart);
+      if (mode === 'drive') stopDriving();
       mode = 'karts';
     } else {
       ({ mode, tourStart } = viewBeforeKarts.restore(camera));
       if (mode === 'fly') fly.syncFromCamera();
+      if (mode === 'drive') drive.enter(camera);
     }
   }
 
@@ -102,6 +140,10 @@ function start(r: WebGLRenderer) {
       const pose = tourPose(world.track, world.heights, elapsed);
       camera.position.copy(pose.position); camera.lookAt(pose.lookAt);
       target.copy(pose.lookAt);
+    } else if (mode === 'drive') {
+      drive.tick(dt, driveKeys.read(), camera);
+      hud.showDrive(drive.state.speed, drive.settings);
+      target.copy(drive.group.position);
     } else if (mode === 'karts') {
       showcase.tick(dt, camera);
       camera.getWorldDirection(target).multiplyScalar(20).add(camera.position);
