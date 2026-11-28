@@ -1,6 +1,6 @@
 # Boost control: store boost and spend it with Shift (issue #26)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-11-28, including the calls at the end.
 
 ## Intent
 
@@ -81,7 +81,7 @@ The rules go into `src/drive/drift.ts` and stay testable in Node. The keys, spee
 
 Names, how the faded blocks look and file details.
 
-## Calls to check (Claude's, not yet approved)
+## Calls Claude made (approved with the design)
 
 1. Boost pushes you forward even without the gas.
 2. A block lights only when full, except the first.
