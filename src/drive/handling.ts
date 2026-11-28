@@ -1,0 +1,34 @@
+import type { DriveInput } from './input';
+
+/** The simulation always advances by this much, so it behaves the same at any frame rate. */
+export const STEP = 1 / 120;
+/** Values tuned by the owner in the driving test (m/s and m/s²). */
+export const TOP_SPEED = 45;
+const ACCELERATION = 20, OVER_CAP = 18, BRAKE = 34, REVERSE = 12, MAX_REVERSE = 9, COAST = 7;
+const STEERING = 2, GRIP = 7.5, STEER_FADE_SPEED = 56;
+/** Share of top speed lost per unit of grade at hill strength 1: about 8 % on an 11.6 % climb. */
+const HILL = 0.69;
+
+export type KartState = { x: number; z: number; vx: number; vz: number; heading: number; speed: number };
+
+/** Top speed on a slope; `grade` is rise per metre in the direction the kart faces. */
+export const speedCap = (grade: number, strength: number): number => TOP_SPEED * (1 - strength * HILL * grade);
+
+/** One fixed step of arcade handling: speed, then heading, then grip, then position. */
+export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number): KartState {
+  const cap = speedCap(grade, strength);
+  let speed = s.speed;
+  if (input.throttle && speed < cap) speed = Math.min(speed + ACCELERATION * STEP, cap);
+  else if (speed > cap) speed = Math.max(speed - OVER_CAP * STEP, cap);
+  if (input.brake) speed = Math.max(speed - (speed > 0 ? BRAKE : REVERSE) * STEP, -MAX_REVERSE);
+  if (!input.throttle && !input.brake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
+
+  const fast = Math.abs(speed);
+  const authority = Math.min(fast / 10, 1) * (1 - 0.35 * Math.min(fast / STEER_FADE_SPEED, 1));
+  const heading = s.heading + input.steer * STEERING * authority * Math.sign(speed || 1) * STEP;
+
+  const pull = 1 - Math.exp(-GRIP * STEP);
+  const vx = s.vx + (Math.sin(heading) * speed - s.vx) * pull;
+  const vz = s.vz + (Math.cos(heading) * speed - s.vz) * pull;
+  return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed };
+}
