@@ -29,7 +29,7 @@ export function createRaceHud(root: HTMLElement) {
   root.innerHTML = MARKUP;
   const find = (name: string) => root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
   const lap = find('lap').querySelector('span')!, time = find('time'), best = find('best'), speed = find('speed');
-  const arc = find('arc'), blocks = [...find('blocks').children], label = find('label');
+  const arc = find('arc'), blocks = [...find('blocks').children] as HTMLElement[], label = find('label');
   const finish = find('finish'), total = find('total'), note = find('note');
   const rows = [...finish.querySelectorAll('[data-lap]')];
   let shown: Partial<RaceView> = {}, finishShown: string | undefined, noted = false;
@@ -49,8 +49,10 @@ export function createRaceHud(root: HTMLElement) {
         arc.setAttribute('visibility', percent ? 'visible' : 'hidden');
       }
       if (changed(view, 'blocks') || changed(view, 'preview')) blocks.forEach((block, i) => {
-        const kind = i < view.blocks ? 'on' : i < view.blocks + view.preview ? 'soon' : '';
-        if (block.className !== kind) block.className = kind;
+        // how far along this block a fill reaching `end` blocks goes
+        const reach = (end: number) => `${Math.round(Math.min(1, Math.max(0, end - i)) * 100)}%`;
+        for (const [name, end] of [['--on', view.blocks], ['--soon', view.blocks + view.preview]] as const)
+          if (block.style.getPropertyValue(name) !== reach(end)) block.style.setProperty(name, reach(end));
       });
       if (changed(view, 'ready')) label.textContent = view.ready ? 'SHIFT' : 'BOOST';
       const result = JSON.stringify(view.finish);

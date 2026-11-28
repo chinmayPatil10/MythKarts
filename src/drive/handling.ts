@@ -52,7 +52,8 @@ export function stepKart(s: KartState, input: DriveInput, grade: number, strengt
   if ((input.throttle || burning) && speed < cap) speed = Math.min(speed + push * STEP, cap);
   else if (speed > cap) speed = Math.max(speed - bleed * STEP, cap);
   if (input.brake) speed = Math.max(speed - (speed > 0 ? BRAKE : REVERSE) * STEP, -MAX_REVERSE);
-  if (!input.throttle && !input.brake && !burning) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
+  // above the cap the slowdown alone applies, without coasting on top
+  if (!input.throttle && !input.brake && !burning && s.speed <= cap) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
   // a pad's jump happens once, so a wall hit during its boost still costs speed
   if (boosting && sliding.kick) speed = Math.max(speed, Math.min(BOOST_FLOOR * hill, cap));
 

@@ -128,3 +128,11 @@ test('being put back on the road keeps stored boost', () => {
   const back = wet(footing(600, { speed: 20, stored: 2 }), gas, 1);
   expect([back.returned, back.state.stored, back.state.speed]).toEqual([true, 2, 0]);
 });
+test('touching a pad uses none of the stored boost, whether Shift is held or just let go', () => {
+  const p = padSamples(track)[0], i = track.nearestIndex(p.pos.x, p.pos.z), heading = Math.atan2(p.tangent.x, p.tangent.z);
+  for (const [extra, input] of [[{}, { ...gas, boost: true }], [{ trailing: true, speed: 50 }, gas]] as const) {
+    let f = footing(i, { heading, speed: 30, stored: 2, ...extra });
+    for (let k = 0; k < 30; k++) f = step(f, input, 0);
+    expect([f.state.stored, f.state.burning]).toEqual([2, false]); expect(f.state.boost).toBeGreaterThan(0);
+  }
+});

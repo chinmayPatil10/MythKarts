@@ -106,3 +106,7 @@ test('a drift that ends because the kart slowed down stores nothing', () => {
   for (let i = 0; i < 1200 && s.drift; i++) s = stepKart(s, { throttle: false, brake: false, steer: 1, drift: true }, 0, 1);
   expect(s.drift).toBe(0); expect(s.speed).toBeLessThan(9); expect(s.stored).toBe(0);
 });
+test('without gas, speed above the cap falls at 18 m/s², not faster', () => {
+  const half = run(full, shift, 1), coasting = run(half, { throttle: false, brake: false, steer: 0 }, 0.5);
+  expect(coasting.speed).toBeCloseTo(56 - 9, 6);
+});

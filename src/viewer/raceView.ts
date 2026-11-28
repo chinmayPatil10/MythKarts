@@ -14,9 +14,9 @@ export type RaceView = {
   speed: number;
   /** How far round the speed dial's arc is, 0 to 1. */
   dial: number;
-  /** Lit boost blocks: the stored boost. */
+  /** Boost blocks lit, in tenths of a block: the stored boost. */
   blocks: number;
-  /** Faded blocks after them: what the drift in hand would add. */
+  /** The faded stretch after them, in blocks: what the drift in hand would add. */
   preview: number;
   /** There is boost to spend. */
   ready: boolean;
@@ -31,13 +31,13 @@ export function formatTime(sec: number, decimals: 1 | 2): string {
   return `${minutes}:${String(Math.floor(rest / per)).padStart(2, '0')}.${String(rest % per).padStart(decimals, '0')}`;
 }
 
-/** A block lights only once it is full, except that any boost at all lights the first. */
-const blocksFor = (sec: number): number => (sec > 0 ? Math.max(1, Math.floor((sec / BOOST_CAPACITY) * BLOCKS + 1e-6)) : 0);
+/** Tenths of a block for an amount of boost: cut off, never showing more, but never hiding any. */
+const tenthsFor = (sec: number): number => (sec > 0 ? Math.max(1, Math.floor((sec / BOOST_CAPACITY) * BLOCKS * 10 + 1e-6)) : 0);
 
 export function boostBar(s: Pick<DriftState, 'drift' | 'charge' | 'stored'>): { blocks: number; preview: number } {
-  const blocks = blocksFor(s.stored);
-  const after = s.drift ? blocksFor(Math.min(s.stored + boostFor(s.charge), BOOST_CAPACITY)) : blocks;
-  return { blocks, preview: after - blocks };
+  const lit = tenthsFor(s.stored);
+  const after = s.drift ? tenthsFor(Math.min(s.stored + boostFor(s.charge), BOOST_CAPACITY)) : lit;
+  return { blocks: lit / 10, preview: (after - lit) / 10 };
 }
 
 /** How large to draw the cards in a window of this size. */

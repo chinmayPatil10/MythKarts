@@ -34,7 +34,9 @@ export function createDriveStep(track: TrackModel, ground: Ground, limits: Limit
     if (state.speed > 0 && onPad(pads, state.x, state.z)) {
       // reaching the pad jumps the speed; staying on it only keeps the boost topped up
       const reached = state.boost < PAD_BOOST - PAD_REFRESH;
-      state = { ...state, boost: Math.max(state.boost, PAD_BOOST), kick: reached };
+      // the pad takes over: none of the stored boost is used on the step that reaches it
+      const stored = state.burning || state.trailing ? Math.max(state.stored, from.state.stored) : state.stored;
+      state = { ...state, boost: Math.max(state.boost, PAD_BOOST), kick: reached, stored, burning: false, trailing: false };
     }
     return { state, index: surface.index, touching: wall.touching, hit: wall.hit, returned: false };
   };

@@ -61,12 +61,16 @@ drifting, +1.1 s    BOOST ▰▰▓▓▱     ▓ = faded: about to be added
 full                SHIFT ▰▰▰▰▰
 ```
 
-- Five blocks, 0.68 s each. A block lights only when fully stored, except that any stored boost lights at least one.
-- Faded blocks show what letting go now would add. Spark colours still show the drift level.
+- Five blocks, 0.68 s each. A block fills in tenths, never showing more than is stored (changed after code review, as some earned boost showed no change).
+- A faded stretch shows what letting go now would add. Spark colours still show the drift level.
 - The label reads `SHIFT` instead of `BOOST` while there is boost to spend.
 - Pad boosts no longer show on the bar.
 
 The key help reads `Space drift · Shift boost`.
+
+## Best lap
+
+A best saved before this change is not carried over, as boost now works differently (added after code review).
 
 ## Structure
 
@@ -85,7 +89,7 @@ Names, how the faded blocks look and file details.
 ## Calls Claude made (approved with the design)
 
 1. Boost pushes you forward even without the gas.
-2. A block lights only when full, except the first.
+2. A block lights only when full, except the first (replaced after code review: blocks now fill partly).
 3. Pad boosts no longer show on the bar.
 4. The label changes to `SHIFT` when there is boost to spend.
 5. Stored boost survives crashes, `R`, water and view changes; only a new race empties it.
