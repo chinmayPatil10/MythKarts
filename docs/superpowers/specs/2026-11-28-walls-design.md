@@ -1,6 +1,6 @@
 # Track limits: walls, off-road and the bridge (issue #6)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-11-28, including the calls at the end.
 
 ## Intent
 
@@ -85,7 +85,7 @@ A pure module `src/drive/limits.ts` gives the wall line and resolves a hit; the 
 
 Barrier shapes and spacing, how corner radius is measured, and file layout.
 
-## Calls to check (Claude's, not yet confirmed)
+## Calls Claude made (approved with the design)
 
 1. Bounce 30 %, up to 50 % speed lost head-on, and the 2 rad/s turn along the wall.
 2. Walls narrow at the start arch so its posts are solid.
