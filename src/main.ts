@@ -56,7 +56,9 @@ function start(r: WebGLRenderer) {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Digit3' && mode !== 'drive' && isPlainKey(e)) startDriving();
     if (mode === 'drive') {
-      if (!e.metaKey && !e.ctrlKey && !e.altKey && driveKeys.down(e.code)) e.preventDefault();
+      // the Cmd key itself goes through, so that it can release the held keys
+      const shortcut = !e.code.startsWith('Meta') && (e.metaKey || e.ctrlKey || e.altKey);
+      if (!shortcut && driveKeys.down(e.code)) e.preventDefault();
       if (isPlainKey(e)) {
         if (e.code === 'KeyR') drive.reset();
         drive.settings = adjustSettings(drive.settings, e.code);

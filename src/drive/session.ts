@@ -86,7 +86,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     leave(): void {
       group.visible = false;
       pending = 0;
-      state = previous = { ...state, speed: 0, vx: 0, vz: 0 };
+      state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0 };
     },
     reset(): void { putBack(); stand(1, 1); },
     tick(dt: number, input: DriveInput, camera: PerspectiveCamera): void {
@@ -103,7 +103,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       }
       const alpha = Math.min(1, Math.max(0, pending / STEP));
       stand(snap ? 1 : alpha, snap ? 1 : 1 - Math.exp(-TILT_LAG * frame));
-      kart.update(frame, state.speed, input.steer);
+      kart.update(frame, state.speed, state.steer);
       follow(camera, this.settings, frame);
       snap = false;
     },

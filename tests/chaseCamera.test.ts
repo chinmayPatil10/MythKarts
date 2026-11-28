@@ -25,3 +25,10 @@ test('never goes into the ground', () => {
   const c = new PerspectiveCamera(), cam = createChaseCamera({ heightAt: () => 100, slopeAt: () => 0 });
   cam.update(c, target(0), DEFAULT_SETTINGS, 0.016, true); expect(c.position.y).toBeCloseTo(101.5, 5);
 });
+test('at full speed the camera trails further back, as in the driving test', () => {
+  const c = new PerspectiveCamera(), cam = createChaseCamera(flat);
+  cam.update(c, target(0, 45), DEFAULT_SETTINGS, 0, true);
+  let z = 0;
+  for (let i = 0; i < 180; i++) { z += 45 / 60; cam.update(c, target(z, 45), DEFAULT_SETTINGS, 1 / 60); }
+  expect(z - c.position.z).toBeGreaterThan(18); expect(z - c.position.z).toBeLessThan(20);
+});

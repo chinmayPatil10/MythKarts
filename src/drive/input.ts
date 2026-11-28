@@ -7,15 +7,21 @@ const CONTROLS: Record<string, 'up' | 'down' | 'left' | 'right'> = {
 /** Tracks which driving keys are held. */
 export function createDriveKeys() {
   const held = new Set<string>();
+  /** macOS does not deliver other keys' keyup while Cmd is held, so Cmd releases everything. */
+  const releasedByCmd = (code: string) => {
+    if (code !== 'MetaLeft' && code !== 'MetaRight') return false;
+    held.clear();
+    return true;
+  };
   const has = (control: string) => [...held].some((code) => CONTROLS[code] === control);
   return {
     /** True if the key is a driving key. */
     down(code: string): boolean {
-      if (!(code in CONTROLS)) return false;
+      if (releasedByCmd(code) || !(code in CONTROLS)) return false;
       held.add(code);
       return true;
     },
-    up(code: string): void { held.delete(code); },
+    up(code: string): void { if (!releasedByCmd(code)) held.delete(code); },
     clear(): void { held.clear(); },
     read(): DriveInput {
       return { throttle: has('up'), brake: has('down'), steer: (Number(has('left')) - Number(has('right'))) as DriveInput['steer'] };

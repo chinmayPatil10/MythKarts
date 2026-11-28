@@ -16,3 +16,10 @@ test('settings step and stay in range', () => {
   expect(s).toEqual({ distance: 6, height: 12, hill: 0 });
   expect(adjustSettings(s, 'KeyQ')).toEqual(s);
 });
+test('pressing or releasing Cmd releases the driving keys, whose keyup may never arrive', () => {
+  for (const meta of ['MetaLeft', 'MetaRight']) {
+    const k = createDriveKeys();
+    k.down('KeyW'); expect(k.down(meta)).toBe(false); expect(k.read().throttle).toBe(false);
+    k.down('KeyW'); k.up(meta); expect(k.read().throttle).toBe(false);
+  }
+});

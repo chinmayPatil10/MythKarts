@@ -41,7 +41,8 @@ Drifting, boost and boost pads (#5). Walls, off-road slowing and bridge railings
 | Brake while moving forward | 34 m/s² |
 | Reverse (brake held when stopped) | 12 m/s², down to −9 m/s |
 | Coasting | slows 7 m/s² toward zero |
-| Steering | 2 rad/s × s, where s = min(\|v\|/10, 1) × (1 − 0.35 × min(\|v\|/56, 1)); reversed when backing up |
+| Steering | 2 rad/s × s × e, where s = min(\|v\|/10, 1) × (1 − 0.35 × min(\|v\|/56, 1)) × (1 − 0.2 × min(\|v\|/45, 1)); reversed when backing up |
+| Steering ease (added after the owner's first drive) | e eases from 0 to full in 0.2 s while a key is held and back in 0.1 s; swapping sides passes through straight. The last factor of s (20 % gentler at top speed) was added with it |
 | Grip | velocity moves toward heading × speed by 1 − e^(−7.5·dt) |
 
 The simulation runs in fixed steps of 1/120 s, so it behaves the same at any frame rate.

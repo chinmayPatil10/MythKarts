@@ -6,18 +6,33 @@ export const STEP = 1 / 120;
 export const TOP_SPEED = 45;
 const ACCELERATION = 20, OVER_CAP = 18, BRAKE = 34, REVERSE = 12, MAX_REVERSE = 9, COAST = 7;
 const STEERING = 2, GRIP = 7.5, STEER_FADE_SPEED = 56;
+/** Keys are all or nothing, so the steering eases toward them: seconds to full lock and back to straight. */
+const STEER_IN = 0.2, STEER_OUT = 0.1;
+/** Extra share of turn rate removed at top speed, to calm the kart when it is fast. */
+const HIGH_SPEED_CALM = 0.2;
 /** Share of top speed lost per unit of grade at hill strength 1: about 8 % on an 11.6 % climb. */
 const HILL = 0.69;
 /** Steep ground off the road must not reverse or double the top speed. */
 const MIN_HILL_FACTOR = 0.5, MAX_HILL_FACTOR = 1.5;
 
-export type KartState = { x: number; z: number; vx: number; vz: number; heading: number; speed: number };
+export type KartState = {
+  x: number; z: number; vx: number; vz: number; heading: number; speed: number;
+  /** Eased steering, −1..1. */
+  steer: number;
+};
+
+/** The steering one step on; swapping sides centres first. */
+function easeSteering(current: number, wanted: number): number {
+  const target = current * wanted < 0 ? 0 : wanted;
+  const by = STEP / (Math.abs(target) < Math.abs(current) ? STEER_OUT : STEER_IN);
+  return target > current ? Math.min(current + by, target) : Math.max(current - by, target);
+}
 
 /** Top speed on a slope; `grade` is rise per metre in the direction the kart faces. */
 export const speedCap = (grade: number, strength: number): number =>
   TOP_SPEED * Math.min(MAX_HILL_FACTOR, Math.max(MIN_HILL_FACTOR, 1 - strength * HILL * grade));
 
-/** One fixed step of arcade handling: speed, then heading, then grip, then position. */
+/** One fixed step of arcade handling: speed, then steering and heading, then grip, then position. */
 export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number): KartState {
   const cap = speedCap(grade, strength);
   let speed = s.speed;
@@ -27,11 +42,13 @@ export function stepKart(s: KartState, input: DriveInput, grade: number, strengt
   if (!input.throttle && !input.brake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
 
   const fast = Math.abs(speed);
-  const authority = Math.min(fast / 10, 1) * (1 - 0.35 * Math.min(fast / STEER_FADE_SPEED, 1));
-  const heading = s.heading + input.steer * STEERING * authority * Math.sign(speed || 1) * STEP;
+  const authority = Math.min(fast / 10, 1) * (1 - 0.35 * Math.min(fast / STEER_FADE_SPEED, 1))
+    * (1 - HIGH_SPEED_CALM * Math.min(fast / TOP_SPEED, 1));
+  const steer = easeSteering(s.steer, input.steer);
+  const heading = s.heading + steer * STEERING * authority * Math.sign(speed || 1) * STEP;
 
   const pull = 1 - Math.exp(-GRIP * STEP);
   const vx = s.vx + (Math.sin(heading) * speed - s.vx) * pull;
   const vz = s.vz + (Math.cos(heading) * speed - s.vz) * pull;
-  return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed };
+  return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed, steer };
 }
