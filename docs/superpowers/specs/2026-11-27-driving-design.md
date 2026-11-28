@@ -55,7 +55,7 @@ The top-speed cap is multiplied by `1 − strength × 0.69 × grade`, where grad
 
 - On the road and curbs the kart sits on the road surface; off it, on the terrain, blending over 1 m at the edge so there is no step.
 - The kart tilts with the ground, front to back and side to side, smoothed.
-- It is put back on the road, standing still and facing forward, when: it goes into water; it leaves the bridge deck (more than 11 m from the centre over the river); it is more than 60 m from the road; or the player presses **R**.
+- It is put back on the road, standing still and facing forward, when: it goes into water; it drops off the side of the bridge deck (11 m from the centre), or climbs into it from lower ground, by more than 0.5 m; it is more than 60 m from the road; or the player presses **R**.
 
 ## Camera
 

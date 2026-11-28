@@ -5,15 +5,13 @@ import type { HeightField } from '../terrain/heightField';
 import type { WaterModel } from '../terrain/water';
 import type { TrackModel } from '../track/trackModel';
 import { createChaseCamera } from './camera';
-import { createGround } from './ground';
+import { createGround, MAX_PROBE_DROP } from './ground';
 import { STEP, stepKart, type KartState } from './handling';
 import { DEFAULT_SETTINGS, type DriveInput, type DriveSettings } from './input';
 
 const MAX_FRAME = 0.1;
 const START_DIST = 26, START_LATERAL = 3.5;
-const GRADE_REACH = 2, TILT_LONG = 1.5, TILT_SIDE = 1.2, TILT_LAG = 12;
-/** A tilt probe further than this from the ground under the kart is over an edge, so it is ignored. */
-const MAX_PROBE_DROP = 1.2;
+const TILT_LONG = 1.5, TILT_SIDE = 1.2, TILT_LAG = 12;
 
 /** The drivable kart: fixed handling steps on the ground, returns to the road, and its chase camera. */
 export function createDrive(track: TrackModel, heights: HeightField, water: WaterModel) {
@@ -68,6 +66,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     chase.update(camera, { position: group.position, heading: drawn.heading, speed: drawn.speed }, settings, dt, snap);
 
   const putBack = () => { state = previous = ground.returnPose(index); snap = true; };
+  const putAndCount = () => { putBack(); returns++; };
 
   return {
     group,
@@ -92,14 +91,13 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     tick(dt: number, input: DriveInput, camera: PerspectiveCamera): void {
       const frame = Math.min(dt, MAX_FRAME);
       for (pending += frame; pending >= STEP - 1e-9; pending -= STEP) {
-        const fx = Math.sin(state.heading) * GRADE_REACH, fz = Math.cos(state.heading) * GRADE_REACH;
-        const grade = (ground.surface(state.x + fx, state.z + fz, index).y - ground.surface(state.x - fx, state.z - fz, index).y) / (GRADE_REACH * 2);
+        const before = ground.surface(state.x, state.z, index);
+        const grade = ground.grade(state.x, state.z, state.heading, index);
         previous = state;
-        // over an edge the "slope" is a drop, not a hill
-        state = stepKart(state, input, Math.abs(grade) > 0.5 ? 0 : grade, this.settings.hill);
+        state = stepKart(state, input, grade, this.settings.hill);
         const surface = ground.surface(state.x, state.z, index);
         index = surface.index;
-        if (ground.mustReturn(surface)) { putBack(); returns++; }
+        if (ground.mustReturn(surface, before)) putAndCount();
       }
       const alpha = Math.min(1, Math.max(0, pending / STEP));
       stand(snap ? 1 : alpha, snap ? 1 : 1 - Math.exp(-TILT_LAG * frame));

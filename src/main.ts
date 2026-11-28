@@ -7,7 +7,7 @@ import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
-import { isPlainKey } from './viewer/keys';
+import { isPlainKey, viewKey } from './viewer/keys';
 import { createViewMemory, type ViewMode } from './viewer/viewMemory';
 import { buildWorld } from './world/world';
 
@@ -64,10 +64,11 @@ function start(r: WebGLRenderer) {
         drive.settings = adjustSettings(drive.settings, e.code);
       }
     }
-    if ((e.code === 'Digit1' || e.code === 'Digit2') && mode === 'drive') stopDriving();
-    if (e.code === 'Digit1' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
-    if (e.code === 'Digit2' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
-    if (e.code === 'Digit1' || e.code === 'Digit2') showcase.setCount(0);
+    const view = viewKey(e);
+    if (view && mode === 'drive') stopDriving();
+    if (view === 'tour' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
+    if (view === 'fly' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
+    if (view) showcase.setCount(0);
     if (e.code === 'KeyK' && isPlainKey(e)) cycleKarts();
     if (e.code === 'KeyM' && isPlainKey(e)) measureKarts();
   });
