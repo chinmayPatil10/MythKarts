@@ -113,3 +113,18 @@ test('a straight head-on wall hit is counted once', () => {
     expect(hits).toBe(1);
   }
 });
+test('a wall hit keeps stored boost, and holding Shift carries on after the speed loss', () => {
+  const i = 600, s = track.samples[i], heading = Math.atan2(s.tangent.x, s.tangent.z) + 1.57;
+  let f = footing(i, { x: s.pos.x + s.normal.x * 19, z: s.pos.z + s.normal.z * 19, heading, speed: 45, vx: Math.sin(heading) * 45, vz: Math.cos(heading) * 45, stored: 3.4 });
+  const burn: DriveInput = { ...gas, boost: true };
+  let hit = false;
+  for (let k = 0; k < 120 && !hit; k++) { const next = step(f, burn, 0); hit = next.hit; f = next; }
+  const after = f.state.speed;
+  expect(after).toBeLessThan(40); expect(f.state.stored).toBeGreaterThan(2);
+  for (let k = 0; k < 30; k++) { f = step(f, burn, 0); expect(f.state.speed).toBeLessThanOrEqual(after + 40 * (k + 1) / 120 + 1e-9); }
+});
+test('being put back on the road keeps stored boost', () => {
+  const wet = createDriveStep(track, { ...ground, mustReturn: () => true }, limits);
+  const back = wet(footing(600, { speed: 20, stored: 2 }), gas, 1);
+  expect([back.returned, back.state.stored, back.state.speed]).toEqual([true, 2, 0]);
+});

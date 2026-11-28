@@ -1,4 +1,4 @@
-export type DriveInput = { throttle: boolean; brake: boolean; steer: -1 | 0 | 1; drift?: boolean };
+export type DriveInput = { throttle: boolean; brake: boolean; steer: -1 | 0 | 1; drift?: boolean; boost?: boolean };
 
 const CONTROLS: Record<string, 'up' | 'down' | 'left' | 'right' | 'drift'> = {
   ShiftLeft: 'drift', ShiftRight: 'drift', Space: 'drift',

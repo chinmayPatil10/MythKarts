@@ -24,7 +24,10 @@ export function createDriveStep(track: TrackModel, ground: Ground, limits: Limit
     const wall = resolveWall(moved, track.samples[surface.index], limit, from.touching, limits.slope(surface.index));
     if (wall.state !== moved) surface = ground.surface(wall.state.x, wall.state.z, surface.index);
     if (ground.mustReturn(surface))
-      return { state: ground.returnPose(surface.index), index: surface.index, touching: false, hit: false, returned: true };
+      return {
+        state: { ...ground.returnPose(surface.index), stored: moved.stored },
+        index: surface.index, touching: false, hit: false, returned: true,
+      };
     let state = wall.state;
     // against a wall the drift is over, and its key has to be pressed again
     if (wall.touching) state = { ...state, drift: 0, charge: 0, latch: true };

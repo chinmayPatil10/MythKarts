@@ -17,16 +17,6 @@ test('charge grows faster steering into it, and pauses on grass', () => {
   expect(run(d, hold, 0.5, true).charge).toBeCloseTo(d.charge, 5);
 });
 test('boost levels', () => expect([0.7, 0.71, 1.41, 2.41].map(boostFor)).toEqual([0, 0.6, 1.1, 1.7]));
-test('release gives the boost: speed jumps, tops out at 56, then falls back', () => {
-  const d = run(fast, hold, 2), out = run(d, gas, STEP);
-  expect(out.drift).toBe(0); expect(out.boost).toBeCloseTo(1.7, 1); expect(out.speed).toBeGreaterThanOrEqual(47.6);
-  expect(run(out, gas, 1).speed).toBeCloseTo(56, 1); expect(run(out, gas, 3).speed).toBeCloseTo(45, 1);
-});
-test('boost ignores grass, braking ends it', () => {
-  const b = run(run(fast, hold, 1.2), gas, STEP);
-  expect(run(b, gas, 0.3, true).speed).toBeGreaterThan(47);
-  expect(run(b, { throttle: false, brake: true, steer: 0 }, STEP).boost).toBe(0);
-});
 test('the drift turn eases in and tightens the corner', () => {
   const first = stepKart(fast, hold, 0, 1), full = run(fast, hold, 0.3);
   expect(full.lean).toBeCloseTo(1, 5); expect(first.lean).toBeCloseTo(STEP / 0.2, 5);
@@ -44,8 +34,49 @@ test('a latched key starts nothing until released', () => {
   const latched = { ...fast, latch: true };
   expect(run(latched, hold, 0.5).drift).toBe(0); expect(run(run(latched, gas, STEP), hold, 0.1).drift).toBe(1);
 });
-test('a drift that ends because the kart slowed down gives no boost', () => {
-  let s = run(fast, hold, 2); // fully charged
+const shift: DriveInput = { throttle: false, brake: false, steer: 0, boost: true };
+const full = { ...fast, stored: 3.4 };
+
+test('letting go stores the boost, without firing it', () => {
+  const out = run(run(fast, hold, 2), gas, STEP);
+  expect([out.drift, out.boost, out.burning]).toEqual([0, 0, false]);
+  expect(out.stored).toBeCloseTo(1.7, 9); expect(out.speed).toBeLessThanOrEqual(45);
+});
+test('the bar holds 3.4 s', () => expect(run(run({ ...fast, stored: 3 }, hold, 2), gas, STEP).stored).toBe(3.4));
+test('Shift spends stored boost in driving time, and letting go keeps the rest', () => {
+  const half = run(full, shift, 1);
+  expect(half.stored).toBeCloseTo(2.4, 6); expect(half.burning).toBe(true);
+  expect(run(half, gas, 1).stored).toBe(half.stored);
+});
+test('burning pushes at 40 m/s² up to 56 without gas or a jump', () => {
+  const crawl = { ...still, speed: 10, vz: 10, stored: 3.4 };
+  const first = stepKart(crawl, shift, 0, 1);
+  expect(first.speed).toBeCloseTo(10 + 40 * STEP, 9);
+  expect(run(full, shift, 1).speed).toBeCloseTo(56, 6);
+  expect(run(run(full, shift, 1), gas, 3).speed).toBeCloseTo(45, 1);
+});
+test('an empty bar does nothing and drains to exactly zero', () => {
+  expect(run(fast, { ...gas, boost: true }, 0.5)).toEqual(run(fast, gas, 0.5));
+  const out = run({ ...fast, stored: 0.6 }, shift, 1);
+  expect([out.stored, out.burning]).toEqual([0, false]);
+});
+test('braking, reversing and pad boosts use none of it', () => {
+  const braking = run(full, { throttle: false, brake: true, steer: 0, boost: true }, 0.3);
+  expect([braking.stored, braking.burning]).toEqual([3.4, false]);
+  expect(run({ ...still, speed: -5, stored: 2 }, shift, STEP).stored).toBe(2);
+  const pad = run({ ...full, boost: 0.5 }, { ...gas, boost: true }, 0.4);
+  expect([pad.stored, pad.burning]).toEqual([3.4, false]);
+});
+test('boost ignores grass, and braking ends a pad boost', () => {
+  expect(run(run(full, shift, 1), shift, 0.5, true).speed).toBeCloseTo(56, 6);
+  expect(run({ ...fast, boost: 1 }, { throttle: false, brake: true, steer: 0 }, STEP).boost).toBe(0);
+});
+test('boosting and drifting happen together', () => {
+  const both = run(full, { ...hold, boost: true }, 0.8);
+  expect([both.drift, both.burning]).toEqual([1, true]); expect(both.charge).toBeGreaterThan(0.7);
+});
+test('a drift that ends because the kart slowed down stores nothing', () => {
+  let s = run(fast, hold, 2);
   for (let i = 0; i < 1200 && s.drift; i++) s = stepKart(s, { throttle: false, brake: false, steer: 1, drift: true }, 0, 1);
-  expect(s.drift).toBe(0); expect(s.speed).toBeLessThan(9); expect(s.boost).toBe(0);
+  expect(s.drift).toBe(0); expect(s.speed).toBeLessThan(9); expect(s.stored).toBe(0);
 });
