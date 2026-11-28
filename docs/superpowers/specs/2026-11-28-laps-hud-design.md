@@ -1,6 +1,6 @@
 # Laps and race screen (issue #7)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-11-28, including the calls at the end.
 
 ## Intent
 
@@ -89,7 +89,7 @@ A pure module in `src/drive/` holds the race rules and is tested in Node; bots a
 
 Exact spacing, short animations, file names and how the page elements are built.
 
-## Calls to check (Claude's, not yet approved)
+## Calls Claude made (approved with the design)
 
 1. Laps are counted by forward progress, which is stricter than the "passed halfway" rule I described.
 2. `Enter` works only after finishing. There is no restart in the middle of a race.
