@@ -68,3 +68,24 @@ test('coming back to drive mode, the kart is standing still', () => {
   d.leave(); d.enter(camera);
   expect([d.state.speed, d.state.vx, d.state.vz]).toEqual([0, 0, 0]);
 });
+test('drifting shows effects, and R or leaving clears drift, boost and effects', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  const flames = d.group.getObjectByName('flames')!; expect(d.extras.name).toBe('sparks');
+  for (let i = 0; i < 70; i++) d.tick(1 / 60, gas, camera);
+  for (let i = 0; i < 25; i++) d.tick(1 / 60, { ...gas, steer: 1, drift: true }, camera);
+  expect(d.state.drift).toBe(1); expect(d.group.children[0].rotation.y).toBeGreaterThan(0.2);
+  for (let i = 0; i < 2; i++) d.tick(1 / 60, gas, camera);
+  d.reset(); expect([d.state.drift, d.state.boost, flames.visible]).toEqual([0, 0, false]); expect(d.group.children[0].rotation.y).toBe(0);
+  for (let i = 0; i < 70; i++) d.tick(1 / 60, gas, camera);
+  for (let i = 0; i < 25; i++) d.tick(1 / 60, { ...gas, steer: 1, drift: true }, camera);
+  expect(d.state.drift).toBe(1);
+  d.leave(); expect([d.state.drift, d.state.boost]).toEqual([0, 0]); expect(d.extras.visible).toBe(false);
+  d.enter(camera); expect(d.extras.visible).toBe(true);
+});
+test('a drift starts with a small hop', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  for (let i = 0; i < 70; i++) d.tick(1 / 60, gas, camera);
+  let highest = 0;
+  for (let i = 0; i < 30; i++) { d.tick(1 / 60, { ...gas, steer: 1, drift: true }, camera); highest = Math.max(highest, d.group.children[0].position.y); }
+  expect(highest).toBeGreaterThan(0.4); expect(highest).toBeLessThanOrEqual(0.5); expect(d.group.children[0].position.y).toBe(0);
+});

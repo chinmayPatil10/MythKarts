@@ -2,12 +2,14 @@ import { PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, We
 import { TOUR_SPEED } from './config';
 import { adjustSettings, createDriveKeys } from './drive/input';
 import { createDrive } from './drive/session';
+import { boostMeter } from './drive/effects';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
 import { isPlainKey, viewKey } from './viewer/keys';
+import { speedLineOpacity } from './viewer/speedLines';
 import { createViewMemory, type ViewMode } from './viewer/viewMemory';
 import { buildWorld } from './world/world';
 
@@ -39,7 +41,8 @@ function start(r: WebGLRenderer) {
   scene.add(showcase.group);
 
   const drive = createDrive(world.track, world.heights, world.water);
-  scene.add(drive.group);
+  scene.add(drive.group, drive.extras);
+  const speedLines = document.getElementById('lines')!;
   const driveKeys = createDriveKeys();
   const normalFov = camera.fov;
 
@@ -142,7 +145,7 @@ function start(r: WebGLRenderer) {
       target.copy(pose.lookAt);
     } else if (mode === 'drive') {
       drive.tick(dt, driveKeys.read(), camera);
-      hud.showDrive(drive.state.speed, drive.settings);
+      hud.showDrive(drive.state.speed, drive.settings, boostMeter(drive.state));
       target.copy(drive.group.position);
     } else if (mode === 'karts') {
       showcase.tick(dt, camera);
@@ -152,6 +155,7 @@ function start(r: WebGLRenderer) {
       camera.getWorldDirection(target).multiplyScalar(40).add(camera.position);
       target.y = world.heights.heightAt(target.x, target.z);
     }
+    speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, drive.state.boost > 0) : 0);
     world.tiles.update(camera.position);
     world.followSun(target);
     world.tick(dt);
