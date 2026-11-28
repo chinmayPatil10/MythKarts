@@ -2,7 +2,7 @@
 import { createRaceHud } from '../src/viewer/raceHud';
 import type { RaceView } from '../src/viewer/raceView';
 
-const view: RaceView = { lap: 1, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, finish: null };
+const view: RaceView = { lap: 1, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, preview: 0, ready: false, finish: null };
 const setup = () => {
   document.body.innerHTML = '<div id="race" hidden></div>';
   const root = document.getElementById('race')!, hud = createRaceHud(root);
@@ -10,12 +10,16 @@ const setup = () => {
   return { root, hud, $ };
 };
 
+/** Each block's lit and faded reach, in percent. */
+const fills = (blocks: HTMLElement) =>
+  ([...blocks.children] as HTMLElement[]).map((b) => ['--on', '--soon'].map((v) => parseInt(b.style.getPropertyValue(v), 10)).join(' '));
+
 test('shows the values', () => {
   const { hud, $ } = setup();
   hud.update({ ...view, lap: 2, time: '1:28.4', best: '1:04.8', speed: 187, dial: 0.93, blocks: 4 });
   expect([$('lap').textContent, $('time').textContent, $('best').textContent, $('speed').textContent]).toEqual(['2/3', '1:28.4', '1:04.8', '187']);
   expect($('blocks').children.length).toBe(5);
-  expect($('blocks').querySelectorAll('.on').length).toBe(4);
+  expect(fills($('blocks'))).toEqual(['100 100', '100 100', '100 100', '100 100', '0 0']);
   expect($('arc').getAttribute('stroke-dasharray')).toBe('93 100');
 });
 test('an empty dial draws no arc', () => {
@@ -55,4 +59,13 @@ test('show, scale and pulse', () => {
   hud.show(false); expect(root.hidden).toBe(true); hud.show(true); expect(root.hidden).toBe(false);
   hud.scale(0.8); expect(root.style.getPropertyValue('--s')).toBe('0.8');
   hud.pulseBest(); expect($('best').closest('.pulse')).not.toBeNull();
+});
+test('blocks fill partly, the faded stretch follows, and the label says Shift when there is boost', () => {
+  const { hud, $ } = setup();
+  hud.update({ ...view, blocks: 2.5, preview: 1.6, ready: true });
+  expect(fills($('blocks'))).toEqual(['100 100', '100 100', '50 100', '0 100', '0 10']);
+  expect($('label').textContent).toBe('SHIFT');
+  hud.update({ ...view, blocks: 2.5, ready: true });
+  expect(fills($('blocks'))).toEqual(['100 100', '100 100', '50 50', '0 0', '0 0']);
+  hud.update(view); expect($('label').textContent).toBe('BOOST');
 });

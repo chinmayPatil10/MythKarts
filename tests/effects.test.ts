@@ -14,6 +14,7 @@ test('sparks only while drifting, flames only while boosting, clear removes both
   e.update(0.016, kart, idle); expect(lit()).toBe(0); expect(e.flames.visible).toBe(false);
   e.update(0.016, kart, { ...idle, drift: 1, charge: 1 }); expect(lit()).toBeGreaterThan(0);
   e.update(0.016, kart, { ...idle, boost: 1 }); expect(e.flames.visible).toBe(true);
+  e.update(0.016, kart, { ...idle, burning: true }); expect(e.flames.visible).toBe(true);
   e.clear(); expect(lit()).toBe(0); expect(e.flames.visible).toBe(false);
   for (let i = 0; i < 200; i++) e.update(0.016, kart, { ...idle, drift: 1 });
   expect(e.sparks.count).toBe(80);

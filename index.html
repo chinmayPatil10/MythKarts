@@ -50,11 +50,11 @@
       #race .boostrow { display: flex; align-items: center; gap: 14px; }
       #race .boostrow span { font-size: 14px; color: #fff; text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px -1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px 1.5px var(--ink); }
       #race [data-race="blocks"] { display: flex; gap: 4px; margin-right: 5px; }
-      #race [data-race="blocks"] i { box-sizing: border-box; width: 24px; height: 22px; background: #fff; border: 3px solid var(--ink); border-radius: 3px; transform: skewX(-18deg); }
-      #race [data-race="blocks"] i.on:nth-child(-n+2) { background: var(--sun); }
-      #race [data-race="blocks"] i.on:nth-child(3) { background: #ff9f1c; }
-      #race [data-race="blocks"] i.on:nth-child(4) { background: var(--orange); }
-      #race [data-race="blocks"] i.on:nth-child(5) { background: #e8450f; }
+      #race [data-race="blocks"] i { --colour: var(--sun); --faded: color-mix(in srgb, var(--colour) 38%, #fff); box-sizing: border-box; width: 24px; height: 22px; border: 3px solid var(--ink); border-radius: 3px; transform: skewX(-18deg);
+        background: linear-gradient(90deg, var(--colour) var(--on, 0%), var(--faded) var(--on, 0%) var(--soon, 0%), #fff var(--soon, 0%)); }
+      #race [data-race="blocks"] i:nth-child(3) { --colour: #ff9f1c; }
+      #race [data-race="blocks"] i:nth-child(4) { --colour: var(--orange); }
+      #race [data-race="blocks"] i:nth-child(5) { --colour: #e8450f; }
       #race > .finish { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--s)); width: 300px; box-sizing: border-box; padding: 18px 22px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); }
       #race .finish h2 { margin: 0 0 10px; font-size: 40px; text-align: center; color: var(--orange); }
       #race .finish p { display: flex; justify-content: space-between; margin: 0; padding: 6px 10px; border-radius: 10px; font-size: 22px; }
@@ -80,7 +80,7 @@
       <div class="lap" data-hud="lap-row"><span data-hud="lap">Lap 1 · 0:00.00</span></div>
       <div class="lap" data-hud="karts" hidden></div>
       <div class="lap" data-hud="drive" hidden></div>
-      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · M kart speed<br />3 drive · Shift / Space drift · R back to road<br />H stats while driving · Enter race again<br />Z/X C/V camera · [ ] hills</div>
+      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · M kart speed<br />3 drive · Space drift · Shift boost · R back to road<br />H stats while driving · Enter race again<br />Z/X C/V camera · [ ] hills</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

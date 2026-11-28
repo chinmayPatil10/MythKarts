@@ -1,4 +1,5 @@
-const KEY = 'myth-karts-best-lap';
+/** The number goes up when the driving rules change enough that old laps do not compare. */
+const KEY = 'myth-karts-best-lap-2';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 

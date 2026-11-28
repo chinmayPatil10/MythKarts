@@ -1,9 +1,7 @@
-import { BOOST_TOP, type DriftState } from '../drive/drift';
+import { BOOST_CAPACITY, BOOST_TOP, boostFor, type DriftState } from '../drive/drift';
 import { currentLap, type Race } from '../drive/race';
 
 export const BLOCKS = 5;
-/** The drift charge and the boost time that light every block. */
-const FULL_CHARGE = 2.4, LONGEST_BOOST = 1.7;
 /** The window size from which the cards are drawn full size, and the smallest they get. */
 const FULL_WIDTH = 1100, FULL_HEIGHT = 700, SMALLEST = 0.6;
 
@@ -16,8 +14,12 @@ export type RaceView = {
   speed: number;
   /** How far round the speed dial's arc is, 0 to 1. */
   dial: number;
-  /** Lit boost blocks. */
+  /** Boost blocks lit, in tenths of a block: the stored boost. */
   blocks: number;
+  /** The faded stretch after them, in blocks: what the drift in hand would add. */
+  preview: number;
+  /** There is boost to spend. */
+  ready: boolean;
   finish: null | { laps: string[]; total: string; fastest: number };
 };
 
@@ -29,12 +31,13 @@ export function formatTime(sec: number, decimals: 1 | 2): string {
   return `${minutes}:${String(Math.floor(rest / per)).padStart(2, '0')}.${String(rest % per).padStart(decimals, '0')}`;
 }
 
-/** Drifting fills the blocks with the charge, each once reached; boosting shows the time left. */
-export function boostBlocks(s: Pick<DriftState, 'drift' | 'charge' | 'boost'>): number {
-  const lit = (full: number) => Math.min(full, 1) * BLOCKS;
-  // time left rounds up, so the last of a boost still shows
-  if (s.boost > 0) return Math.max(0, Math.ceil(lit(s.boost / LONGEST_BOOST) - 1e-6));
-  return s.drift ? Math.floor(lit(s.charge / FULL_CHARGE)) : 0;
+/** Tenths of a block for an amount of boost: cut off, never showing more, but never hiding any. */
+const tenthsFor = (sec: number): number => (sec > 0 ? Math.max(1, Math.floor((sec / BOOST_CAPACITY) * BLOCKS * 10 + 1e-6)) : 0);
+
+export function boostBar(s: Pick<DriftState, 'drift' | 'charge' | 'stored'>): { blocks: number; preview: number } {
+  const lit = tenthsFor(s.stored);
+  const after = s.drift ? tenthsFor(Math.min(s.stored + boostFor(s.charge), BOOST_CAPACITY)) : lit;
+  return { blocks: lit / 10, preview: (after - lit) / 10 };
 }
 
 /** How large to draw the cards in a window of this size. */
@@ -49,7 +52,8 @@ export function raceView(race: Race, kart: DriftState & { speed: number }, best:
     best: best === null ? '–:––' : formatTime(best, 1),
     speed: Math.round(speed * 3.6),
     dial: Math.min(speed / BOOST_TOP, 1),
-    blocks: boostBlocks(kart),
+    ...boostBar(kart),
+    ready: kart.stored > 0,
     finish: race.finished ? {
       laps: race.laps.map((lap) => formatTime(lap, 2)),
       total: formatTime(race.laps.reduce((sum, lap) => sum + lap, 0), 2),

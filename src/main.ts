@@ -1,5 +1,6 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { TOUR_SPEED } from './config';
+import { isBoosting } from './drive/drift';
 import { adjustSettings, createDriveKeys } from './drive/input';
 import { createDrive } from './drive/session';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
@@ -174,7 +175,7 @@ function start(r: WebGLRenderer) {
     }
     raceHud.show(mode === 'drive');
     hud.place(panelShown(mode, statsAsked), mode === 'drive');
-    speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, drive.state.boost > 0) : 0);
+    speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, isBoosting(drive.state)) : 0);
     world.tiles.update(camera.position);
     world.followSun(target);
     world.tick(dt);

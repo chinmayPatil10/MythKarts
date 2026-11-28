@@ -1,11 +1,11 @@
-import { BOOST_FLOOR, BOOST_TOP, stepDrift, type DriftState } from './drift';
+import { BOOST_FLOOR, BOOST_TOP, isBoosting, settleBoost, stepDrift, type DriftState } from './drift';
 import type { DriveInput } from './input';
 import { STEP } from './time';
 
 export { STEP };
 /** Values tuned by the owner in the driving test (m/s and m/s²). */
 export const TOP_SPEED = 45;
-const ACCELERATION = 20, OVER_CAP = 18, BRAKE = 34, REVERSE = 12, MAX_REVERSE = 9, COAST = 7;
+const ACCELERATION = 20, BURN_ACCELERATION = 40, OVER_CAP = 18, BRAKE = 34, REVERSE = 12, MAX_REVERSE = 9, COAST = 7;
 const STEERING = 2, GRIP = 7.5, DRIFT_GRIP = 2.5, STEER_FADE_SPEED = 56;
 /** While drifting: the fixed share of full turn into the drift, and how much steering still counts. */
 const DRIFT_TURN = 0.8, DRIFT_STEER = 0.5;
@@ -39,17 +39,22 @@ export const speedCap = (grade: number, strength: number): number =>
 
 /** One fixed step of arcade handling: speed, then steering and heading, then grip, then position. */
 export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false): KartState {
-  const sliding = stepDrift(s, input, s.speed, offRoad), boosting = sliding.boost > 0;
   const hilly = speedCap(grade, strength), hill = hilly / TOP_SPEED;
+  const normal = hilly * (offRoad ? OFF_ROAD_FACTOR : 1);
+  const sliding = settleBoost(stepDrift(s, input, s.speed, offRoad), input.brake, s.speed, normal);
+  const boosting = isBoosting(sliding), { burning } = sliding;
   // a boost raises the cap and ignores the grass
-  const cap = boosting ? BOOST_TOP * hill : hilly * (offRoad ? OFF_ROAD_FACTOR : 1);
+  const cap = boosting ? BOOST_TOP * hill : normal;
   const bleed = offRoad && !boosting ? OFF_ROAD_OVER_CAP : OVER_CAP;
   let speed = s.speed;
-  if (input.throttle && speed < cap) speed = Math.min(speed + ACCELERATION * STEP, cap);
+  // spending stored boost pushes harder than the gas, with or without it
+  const push = burning ? BURN_ACCELERATION : ACCELERATION;
+  if ((input.throttle || burning) && speed < cap) speed = Math.min(speed + push * STEP, cap);
   else if (speed > cap) speed = Math.max(speed - bleed * STEP, cap);
   if (input.brake) speed = Math.max(speed - (speed > 0 ? BRAKE : REVERSE) * STEP, -MAX_REVERSE);
-  if (!input.throttle && !input.brake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
-  // the jump happens once, so a wall hit during a boost still costs speed
+  // above the cap the slowdown alone applies, without coasting on top
+  if (!input.throttle && !input.brake && !burning && s.speed <= cap) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
+  // a pad's jump happens once, so a wall hit during its boost still costs speed
   if (boosting && sliding.kick) speed = Math.max(speed, Math.min(BOOST_FLOOR * hill, cap));
 
   const fast = Math.abs(speed);

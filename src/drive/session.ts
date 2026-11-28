@@ -5,7 +5,7 @@ import type { HeightField } from '../terrain/heightField';
 import type { WaterModel } from '../terrain/water';
 import type { TrackModel } from '../track/trackModel';
 import { createChaseCamera } from './camera';
-import { NO_DRIFT } from './drift';
+import { isBoosting, NO_DRIFT } from './drift';
 import { createEffects } from './effects';
 import { createGround, MAX_PROBE_DROP } from './ground';
 import { STEP, type KartState } from './handling';
@@ -81,11 +81,14 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
   };
 
   const follow = (camera: PerspectiveCamera, settings: DriveSettings, dt: number) =>
-    chase.update(camera, { position: group.position, heading: drawn.heading, speed: drawn.speed, boosting: state.boost > 0 }, settings, dt, snap);
+    chase.update(camera, { position: group.position, heading: drawn.heading, speed: drawn.speed, boosting: isBoosting(state) }, settings, dt, snap);
 
   /** Ends the hop and removes sparks and flames. */
   const calm = () => { hop = 0; effects.clear(); };
-  const putBack = () => { state = previous = ground.returnPose(index); snap = true; touching = false; calm(); };
+  const putBack = () => {
+    state = previous = { ...ground.returnPose(index), stored: state.stored };
+    snap = true; touching = false; calm();
+  };
 
   return {
     group,
@@ -120,7 +123,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       group.visible = effects.sparks.visible = false;
       pending = 0;
       touching = false;
-      state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0, ...NO_DRIFT };
+      state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0, ...NO_DRIFT, stored: state.stored };
       calm();
       stand(1, 1);
     },

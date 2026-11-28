@@ -3,7 +3,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/random';
-import { boostFor, type DriftState } from './drift';
+import { boostFor, isBoosting, type DriftState } from './drift';
 
 const SPARKS = 80, SPARK_LIFE = 0.35, GRAVITY = 9;
 /** Sparks per second while drifting, from both rear wheels together. */
@@ -63,7 +63,7 @@ export function createEffects() {
         sparks.instanceColor!.needsUpdate = true;
       }
       sparks.instanceMatrix.needsUpdate = true;
-      flames.visible = state.boost > 0;
+      flames.visible = isBoosting(state);
       flames.scale.z = 1.2 + random() * 0.5;
     },
   };

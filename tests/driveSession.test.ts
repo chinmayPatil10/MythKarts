@@ -121,3 +121,17 @@ test('leaving drive view, R and a long frame keep the race honest', () => {
   const before = d.race.time; d.tick(30, gas, camera);
   expect(d.race.time - before).toBeLessThanOrEqual(0.11);
 });
+test('stored boost survives R and a view change, shows flames when spent, and a new race empties it', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  const flames = d.group.getObjectByName('flames')!;
+  for (let i = 0; i < 400; i++) d.tick(1 / 60, autodrive(d), camera);
+  for (let i = 0; i < 40; i++) d.tick(1 / 60, { ...gas, steer: -1, drift: true }, camera);
+  d.tick(1 / 60, gas, camera);
+  const stored = d.state.stored; expect(stored).toBeGreaterThan(0.5); expect(flames.visible).toBe(false);
+  d.reset(); expect(d.state.stored).toBe(stored);
+  d.leave(); expect([d.state.stored, d.state.burning]).toEqual([stored, false]); d.enter(camera);
+  d.tick(1 / 60, { ...gas, boost: true }, camera);
+  expect(flames.visible).toBe(true); expect(d.state.stored).toBeLessThan(stored);
+  for (let i = 0; i < 60 * 250 && !d.race.finished; i++) d.tick(1 / 60, autodrive(d), camera);
+  expect(d.state.stored).toBeGreaterThan(0); d.raceAgain(); expect(d.state.stored).toBe(0);
+}, 30000);

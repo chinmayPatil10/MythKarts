@@ -8,7 +8,7 @@ test('arrows and WASD drive', () => {
   expect(k.down('KeyQ')).toBe(false);
 });
 test('left and right together steer straight', () => { const k = createDriveKeys(); k.down('KeyA'); k.down('ArrowRight'); expect(k.read().steer).toBe(0); });
-test('losing focus releases every key', () => { const k = createDriveKeys(); k.down('KeyW'); k.down('KeyD'); k.clear(); expect(k.read()).toEqual({ throttle: false, brake: false, steer: 0, drift: false }); });
+test('losing focus releases every key', () => { const k = createDriveKeys(); k.down('KeyW'); k.down('KeyD'); k.clear(); expect(k.read()).toEqual({ throttle: false, brake: false, steer: 0, drift: false, boost: false }); });
 test('settings step and stay in range', () => {
   let s = DEFAULT_SETTINGS; expect(s).toEqual({ distance: 14, height: 5.1, hill: 1 });
   expect(adjustSettings(s, 'KeyX').distance).toBe(15); expect(adjustSettings(s, 'KeyC').height).toBe(4.6); expect(adjustSettings(s, 'BracketRight').hill).toBe(1.25);
@@ -23,8 +23,10 @@ test('pressing or releasing Cmd releases the driving keys, whose keyup may never
     k.down('KeyW'); k.up(meta); expect(k.read().throttle).toBe(false);
   }
 });
-test('Shift and Space drift, and losing focus releases them', () => {
-  for (const code of ['ShiftLeft', 'ShiftRight', 'Space']) {
-    const k = createDriveKeys(); expect(k.down(code)).toBe(true); expect(k.read().drift).toBe(true); k.clear(); expect(k.read().drift).toBe(false);
+test('Space drifts and either Shift boosts; losing focus releases them', () => {
+  for (const [code, want, not] of [['Space', 'drift', 'boost'], ['ShiftLeft', 'boost', 'drift'], ['ShiftRight', 'boost', 'drift']] as const) {
+    const k = createDriveKeys(); expect(k.down(code)).toBe(true);
+    expect([k.read()[want], k.read()[not]]).toEqual([true, false]);
+    k.clear(); expect(k.read()[want]).toBe(false);
   }
 });
