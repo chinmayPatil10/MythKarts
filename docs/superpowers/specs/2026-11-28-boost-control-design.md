@@ -39,7 +39,8 @@ Behaviour: the owner chose a fuel bar over whole stored boosts or a full-bar-onl
 | Keys | Either `Shift` boosts. `Space` drifts |
 | Earning | Ending a drift by letting go of `Space` stores 0.6, 1.1 or 1.7 s, by charge as today. A drift ended by a wall or low speed stores nothing |
 | Capacity | 3.4 s. The rest is lost |
-| Spending | While `Shift` is held, stored boost drains in real driving time. Letting go keeps the rest |
+| Spending | While `Shift` is held, stored boost drains in real driving time |
+| Letting go | The bar keeps draining while the kart is still faster than its normal top speed from that boost, then keeps the rest. Braking pauses this; a pad boost ends it (added after code review, chosen by the owner, as tapping `Shift` beat holding it) |
 | Speed | Top speed 56 m/s, adjusted by hills. Accelerates at 40 m/s² (normal is 20), with or without the gas. No instant jump |
 | Not spent while | Braking, reversing, or while a pad boost is running |
 | Grass | Boost ignores the off-road slowdown, as today |

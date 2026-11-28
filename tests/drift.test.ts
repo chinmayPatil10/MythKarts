@@ -43,10 +43,36 @@ test('letting go stores the boost, without firing it', () => {
   expect(out.stored).toBeCloseTo(1.7, 9); expect(out.speed).toBeLessThanOrEqual(45);
 });
 test('the bar holds 3.4 s', () => expect(run(run({ ...fast, stored: 3 }, hold, 2), gas, STEP).stored).toBe(3.4));
-test('Shift spends stored boost in driving time, and letting go keeps the rest', () => {
+test('Shift spends stored boost in driving time', () => {
   const half = run(full, shift, 1);
   expect(half.stored).toBeCloseTo(2.4, 6); expect(half.burning).toBe(true);
-  expect(run(half, gas, 1).stored).toBe(half.stored);
+});
+test('after letting go the bar drains until the kart is back to normal speed, then keeps the rest', () => {
+  const half = run(full, shift, 1), slowed = run(half, gas, 2);
+  expect(half.stored - slowed.stored).toBeCloseTo((56 - 45) / 18, 1); expect(slowed.burning).toBe(false);
+  expect(run(slowed, gas, 2).stored).toBe(slowed.stored);
+});
+test('letting go below normal speed costs nothing', () => {
+  const short = run({ ...still, speed: 10, vz: 10, stored: 3.4 }, shift, 0.2);
+  expect(short.speed).toBeLessThan(45); expect(run(short, gas, 2).stored).toBe(short.stored);
+});
+test('tapping Shift never goes further than holding it, on the road or the grass', () => {
+  for (const [offRoad, normal] of [[false, 45], [true, 22.5]] as const) {
+    const gained = (on: number, off: number) => {
+      let s: KartState = { ...still, speed: normal, vz: normal, stored: 3.4 };
+      for (let k = 0; k < 2400; k++) s = stepKart(s, { ...gas, boost: k % (on + off) < on }, 0, 1, offRoad);
+      return s.z - normal * 2400 * STEP;
+    };
+    const held = gained(2400, 0);
+    for (const [on, off] of [[1, 1], [1, 2], [3, 5], [12, 26], [33, 73], [60, 120]]) expect(gained(on, off)).toBeLessThan(held * 1.03);
+  }
+});
+test('braking pauses the cost without cancelling it, and a pad takes it over', () => {
+  const half = run(full, shift, 1), tapped = stepKart(half, { throttle: false, brake: true, steer: 0 }, 0, 1);
+  expect(tapped.stored).toBe(half.stored);
+  expect(run(tapped, gas, 0.2).stored).toBeCloseTo(half.stored - 0.2, 6);
+  const pad = run({ ...half, boost: 0.5 }, gas, 0.4);
+  expect(pad.stored).toBe(half.stored);
 });
 test('burning pushes at 40 m/s² up to 56 without gas or a jump', () => {
   const crawl = { ...still, speed: 10, vz: 10, stored: 3.4 };

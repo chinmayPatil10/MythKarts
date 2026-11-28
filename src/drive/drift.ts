@@ -11,14 +11,16 @@ export type DriftState = {
   boost: number;
   /** Seconds of boost earned by drifting and not yet spent. */
   stored: number;
-  /** Stored boost is being spent. */
+  /** `Shift` is spending stored boost. */
   burning: boolean;
+  /** `Shift` was let go and the kart may still be faster than normal from it. */
+  trailing: boolean;
   /** The drift key must be released before it can start another drift. */
   latch: boolean;
   /** A pad boost has just been given: the speed jumps once. */
   kick: boolean;
 };
-export const NO_DRIFT: DriftState = { drift: 0, charge: 0, lean: 0, boost: 0, stored: 0, burning: false, latch: false, kick: false };
+export const NO_DRIFT: DriftState = { drift: 0, charge: 0, lean: 0, boost: 0, stored: 0, burning: false, trailing: false, latch: false, kick: false };
 /** The most boost that can be stored (s): two of the longest drifts. */
 export const BOOST_CAPACITY = 3.4;
 
@@ -29,6 +31,21 @@ const CHARGE_INTO = 1.4, CHARGE_OTHERWISE = 0.8, EASE = 0.2;
 
 /** A pad's boost or stored boost is pushing the kart. */
 export const isBoosting = (s: Pick<DriftState, 'boost' | 'burning'>): boolean => s.boost > 0 || s.burning;
+
+/** One step's worth less stored boost, ending at exactly zero. */
+const spend = (stored: number): number => (stored - STEP > 1e-9 ? stored - STEP : 0);
+
+/**
+ * Letting go is not free, or tapping would beat holding: while the kart is still faster than
+ * `normal` (its top speed without a boost) from stored boost, the bar keeps draining.
+ * Braking pauses that; a pad's boost takes it over.
+ */
+export function settleBoost(s: DriftState, braking: boolean, speed: number, normal: number): DriftState {
+  if (s.burning) return { ...s, trailing: true };
+  if (!s.trailing) return s;
+  if (s.boost > 0 || s.stored === 0 || speed <= normal + 1e-6) return { ...s, trailing: false };
+  return braking ? s : { ...s, stored: spend(s.stored) };
+}
 
 /** Seconds of boost earned by a drift charge. */
 export const boostFor = (charge: number): 0 | 0.6 | 1.1 | 1.7 => (charge > 2.4 ? 1.7 : charge > 1.4 ? 1.1 : charge > 0.7 ? 0.6 : 0);
@@ -50,6 +67,6 @@ export function stepDrift(s: DriftState, input: DriveInput, speed: number, offRo
   if (input.brake) boost = 0;
   // a pad's boost runs first, so that none of the stored boost is wasted under it
   const burning = !!input.boost && !input.brake && speed >= 0 && boost === 0 && stored > 0;
-  if (burning) stored = stored - STEP > 1e-9 ? stored - STEP : 0;
-  return { drift, charge, lean, boost, stored, burning, latch, kick: s.kick };
+  if (burning) stored = spend(stored);
+  return { drift, charge, lean, boost, stored, burning, trailing: s.trailing, latch, kick: s.kick };
 }

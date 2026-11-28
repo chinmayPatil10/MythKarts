@@ -1,4 +1,4 @@
-import { BOOST_FLOOR, BOOST_TOP, isBoosting, stepDrift, type DriftState } from './drift';
+import { BOOST_FLOOR, BOOST_TOP, isBoosting, settleBoost, stepDrift, type DriftState } from './drift';
 import type { DriveInput } from './input';
 import { STEP } from './time';
 
@@ -39,10 +39,12 @@ export const speedCap = (grade: number, strength: number): number =>
 
 /** One fixed step of arcade handling: speed, then steering and heading, then grip, then position. */
 export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false): KartState {
-  const sliding = stepDrift(s, input, s.speed, offRoad), boosting = isBoosting(sliding), { burning } = sliding;
   const hilly = speedCap(grade, strength), hill = hilly / TOP_SPEED;
+  const normal = hilly * (offRoad ? OFF_ROAD_FACTOR : 1);
+  const sliding = settleBoost(stepDrift(s, input, s.speed, offRoad), input.brake, s.speed, normal);
+  const boosting = isBoosting(sliding), { burning } = sliding;
   // a boost raises the cap and ignores the grass
-  const cap = boosting ? BOOST_TOP * hill : hilly * (offRoad ? OFF_ROAD_FACTOR : 1);
+  const cap = boosting ? BOOST_TOP * hill : normal;
   const bleed = offRoad && !boosting ? OFF_ROAD_OVER_CAP : OVER_CAP;
   let speed = s.speed;
   // spending stored boost pushes harder than the gas, with or without it
