@@ -4,7 +4,8 @@ import { STEP, type KartState } from './handling';
 
 export const KART_HALF_WIDTH = 1.7;
 /** Wall lines, in metres from the road centre. */
-const OPEN = 23, RAILINGS = 10.8, ARCH_POSTS = 10.4;
+export const RAILINGS = 10.8;
+const OPEN = 23, ARCH_POSTS = 10.4;
 /** Distance along the track over which the wall narrows and widens. */
 const BRIDGE_TAPER = 40, ARCH_TAPER = 15;
 const DECK_OVERHANG = 3, ARCH_DEPTH = 1;

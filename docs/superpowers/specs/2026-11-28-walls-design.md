@@ -64,7 +64,7 @@ Beyond 10.6 m from the centre (past the curbs), and not on the bridge, the top-s
 
 ## Scenery
 
-Trees and rocks start at least 25 m from the road centre, and billboards stand 26 m out, so nothing is driven through. The summit temple is already further away.
+Trees and rocks start at least 25 m from the road centre, and billboards stand 31 m out (their 14 m panels would reach inside the wall any closer), so nothing is driven through. The summit temple is already further away.
 
 ## Return to the road
 

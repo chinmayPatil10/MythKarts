@@ -12,8 +12,9 @@ import { OLYMPUS_POINTS, SUMMIT_POINT_INDEX } from '../track/olympus';
 import type { TrackModel } from '../track/trackModel';
 import { scatter, type Placement } from './scatter';
 
-export const TREE_RULES = { minRoadDist: ROAD_HALF_WIDTH + 8, maxSlope: 0.5, maxHeight: 180, minHeight: WATER_LEVEL + 2 };
-export const ROCK_RULES = { minRoadDist: ROAD_HALF_WIDTH + 4, maxSlope: 2, maxHeight: 400, minHeight: WATER_LEVEL + 0.5 };
+/** Trees, rocks and billboards stand behind the walls (23 m from the centre), allowing for their size. */
+export const TREE_RULES = { minRoadDist: ROAD_HALF_WIDTH + 18, maxSlope: 0.5, maxHeight: 180, minHeight: WATER_LEVEL + 2 };
+export const ROCK_RULES = { minRoadDist: ROAD_HALF_WIDTH + 20, maxSlope: 2, maxHeight: 400, minHeight: WATER_LEVEL + 0.5 };
 const TREE_COUNT = 1500, ROCK_COUNT = 300;
 const TEMPLE_SCALE = 1.5;
 
@@ -146,6 +147,8 @@ const BRANDS: [string, string, string][] = [
   ['ATLAS MOVERS', 'we carry the world', '#3A86FF'],
 ];
 const BILLBOARD_LAP_FRACTIONS = [0.06, 0.3, 0.55, 0.72];
+/** Far enough that the 14 m panels stay behind the walls. */
+const BILLBOARD_OUT = 31;
 
 function drawBrand(g: CanvasRenderingContext2D, w: number, h: number, [title, tag, bg]: [string, string, string]) {
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -177,7 +180,7 @@ function createBillboards(track: TrackModel, h: HeightField): Group[] {
     const frame = new Mesh(frameGeo, frameMat); frame.castShadow = true; b.add(frame);
     const face = new Mesh(new PlaneGeometry(13.4, 5), tex ? new MeshStandardMaterial({ map: tex }) : mat(new Color(brand[2]).getHex()));
     face.position.set(0, 6, 0.21); b.add(face);
-    const x = s.pos.x + s.normal.x * side * (ROAD_HALF_WIDTH + 7), z = s.pos.z + s.normal.z * side * (ROAD_HALF_WIDTH + 7);
+    const x = s.pos.x + s.normal.x * side * BILLBOARD_OUT, z = s.pos.z + s.normal.z * side * BILLBOARD_OUT;
     b.position.set(x, h.heightAt(x, z), z);
     const back = track.samples[(i - 40 + n) % n];
     b.lookAt(new Vector3(back.pos.x + back.normal.x * side * 2, b.position.y, back.pos.z + back.normal.z * side * 2));

@@ -7,6 +7,8 @@ import { buildHeightField, type HeightField } from '../terrain/heightField';
 import { buildRoadField, type RoadField } from '../terrain/roadField';
 import { buildWater, type WaterModel } from '../terrain/water';
 import { createBridge } from '../track/bridgeMesh';
+import { createLimits } from '../drive/limits';
+import { createBarriers } from '../track/barriers';
 import { createWaterSurface } from './waterMesh';
 import { TerrainTiles } from '../terrain/terrainTiles';
 import { OLYMPUS_POINTS } from '../track/olympus';
@@ -45,6 +47,7 @@ export function buildWorld(scene: Scene): World {
   const waterSurface = createWaterSurface();
   scene.add(
     tiles.group, createRoadMeshes(track), createBridge(track, heights, water), waterSurface.mesh,
+    createBarriers(track, heights, createLimits(track, water)),
     createProps(track, heights, road, WORLD_SEED),
   );
 

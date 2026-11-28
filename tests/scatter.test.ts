@@ -50,7 +50,7 @@ describe('createProps (headless)', () => {
     expect(boards).toHaveLength(4);
     for (const b of boards) {
       const d = road.distance(b.position.x, b.position.z);
-      expect(d).toBeGreaterThan(ROAD_HALF_WIDTH + CURB_WIDTH); expect(d).toBeLessThan(30);
+      expect(d).toBeGreaterThan(ROAD_HALF_WIDTH + CURB_WIDTH); expect(d).toBeLessThan(33);
       expect(b.position.y).toBeCloseTo(h.heightAt(b.position.x, b.position.z), 3);
     }
   });
@@ -60,5 +60,16 @@ describe('createProps (headless)', () => {
     const facing = new Vector3(0, 0, 1).applyQuaternion(b.quaternion).setY(0).normalize();
     const toBack = back.clone().sub(b.position).setY(0).normalize();
     expect(facing.dot(toBack)).toBeGreaterThan(0.8);
+  });
+  test('nothing stands inside the walls', () => {
+    expect(TREE_RULES.minRoadDist).toBeGreaterThanOrEqual(25); expect(ROCK_RULES.minRoadDist).toBeGreaterThanOrEqual(25);
+    for (let k = 0; k < 4; k++) {
+      const b = props.getObjectByName(`billboard-${k}`)!;
+      for (const x of [-7, 0, 7]) {
+        const p = new Vector3(x, 0, 0).applyQuaternion(b.quaternion).add(b.position);
+        expect(road.distance(p.x, p.z)).toBeGreaterThan(23);
+      }
+      expect(b.position.y).toBeGreaterThan(WATER_LEVEL);
+    }
   });
 });
