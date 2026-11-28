@@ -1,0 +1,46 @@
+import { PerspectiveCamera } from 'three';
+import { WORLD_SEED } from '../src/config';
+import type { DriveInput } from '../src/drive/input';
+import { createDrive } from '../src/drive/session';
+import { buildHeightField } from '../src/terrain/heightField';
+import { buildRoadField } from '../src/terrain/roadField';
+import { buildWater } from '../src/terrain/water';
+import { OLYMPUS_POINTS } from '../src/track/olympus';
+import { buildTrack } from '../src/track/trackModel';
+
+const track = buildTrack(OLYMPUS_POINTS), water = buildWater(WORLD_SEED), heights = buildHeightField(buildRoadField(track), WORLD_SEED, water);
+const gas: DriveInput = { throttle: true, brake: false, steer: 0 };
+
+test('a scripted lap stays on the road and takes 55 to 80 s', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  let index = track.nearestIndex(d.state.x, d.state.z), travelled = 0, time = 0;
+  while (travelled < track.length && time < 120) {
+    const aim = track.pointAt(track.samples[index].dist + 22), want = Math.atan2(aim.x - d.state.x, aim.z - d.state.z);
+    const off = Math.atan2(Math.sin(want - d.state.heading), Math.cos(want - d.state.heading));
+    d.tick(1 / 60, { ...gas, steer: off > 0.03 ? 1 : off < -0.03 ? -1 : 0 }, camera); time += 1 / 60;
+    const next = track.nearestIndex(d.state.x, d.state.z, index);
+    travelled += ((next - index + track.samples.length * 1.5) % track.samples.length - track.samples.length / 2) * (track.length / track.samples.length);
+    index = next;
+    expect(Math.abs(d.group.position.y - track.samples[index].pos.y)).toBeLessThan(0.6);
+    expect(Math.abs(track.lateral(d.state.x, d.state.z, index))).toBeLessThan(10.6);
+  }
+  expect(d.returns).toBe(0); expect(time).toBeGreaterThan(55); expect(time).toBeLessThan(80);
+});
+test('a very slow frame moves at most a tenth of a second and stays sound', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  for (let i = 0; i < 120; i++) d.tick(1 / 60, gas, camera);
+  const before = { ...d.state }; d.tick(30, gas, camera);
+  expect(Math.hypot(d.state.x - before.x, d.state.z - before.z)).toBeLessThan(5); expect(Number.isFinite(d.group.quaternion.x)).toBe(true);
+});
+test('driving off the road into trouble puts the kart back, and R does too', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); d.enter(camera);
+  for (let i = 0; i < 900 && d.returns === 0; i++) d.tick(1 / 60, { ...gas, steer: i < 20 ? 0 : i < 45 ? 1 : 0 }, camera);
+  expect(d.returns).toBe(1); expect(d.state.speed).toBeLessThan(2);
+  for (let i = 0; i < 60; i++) d.tick(1 / 60, gas, camera);
+  d.reset(); expect(d.state.speed).toBe(0);
+});
+test('the kart is hidden until driving and keeps its place', () => {
+  const d = createDrive(track, heights, water), camera = new PerspectiveCamera(); expect(d.group.visible).toBe(false);
+  d.enter(camera); for (let i = 0; i < 60; i++) d.tick(1 / 60, gas, camera); const z = d.state.z, x = d.state.x;
+  d.leave(); expect(d.group.visible).toBe(false); d.enter(camera); expect([d.state.x, d.state.z]).toEqual([x, z]);
+});
