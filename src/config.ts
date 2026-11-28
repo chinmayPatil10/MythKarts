@@ -31,3 +31,7 @@ export const TERRAIN_CENTER = { x: 64, z: 320 } as const;
 
 /** One water level for the lake, river and pond (the road at the river crossing is about 0 m). */
 export const WATER_LEVEL = -4;
+
+/** Karts drawn in full detail: the player's, plus this many others within this range of the camera. */
+export const CLOSE_KART_RANGE = 24;
+export const CLOSE_KART_OTHERS = 2;
