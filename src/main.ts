@@ -2,13 +2,15 @@ import { PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, We
 import { TOUR_SPEED } from './config';
 import { adjustSettings, createDriveKeys } from './drive/input';
 import { createDrive } from './drive/session';
-import { boostMeter } from './drive/effects';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
+import { createBestLap } from './platform/bestLap';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
-import { isPlainKey, viewKey } from './viewer/keys';
+import { isPlainKey, panelShown, raceKey, viewKey } from './viewer/keys';
+import { createRaceHud } from './viewer/raceHud';
+import { hudScale, raceView } from './viewer/raceView';
 import { speedLineOpacity } from './viewer/speedLines';
 import { createViewMemory, type ViewMode } from './viewer/viewMemory';
 import { buildWorld } from './world/world';
@@ -45,13 +47,21 @@ function start(r: WebGLRenderer) {
   const speedLines = document.getElementById('lines')!;
   const driveKeys = createDriveKeys();
   const normalFov = camera.fov;
+  const raceHud = createRaceHud(document.getElementById('race')!);
+  const bestLap = createBestLap(() => window.localStorage);
+  /** Laps of this race already offered as the best. */
+  let lapsOffered = 0;
+  let statsAsked = false;
 
   let mode: ViewMode = 'tour';
   let tourStart = performance.now();
   const viewBeforeKarts = createViewMemory();
   const lapSec = world.track.length / TOUR_SPEED;
 
-  const resize = () => resizeViewport(camera, r, window.innerWidth, window.innerHeight);
+  const resize = () => {
+    resizeViewport(camera, r, window.innerWidth, window.innerHeight);
+    raceHud.scale(hudScale(window.innerWidth, window.innerHeight));
+  };
   window.addEventListener('resize', resize);
   resize();
 
@@ -66,6 +76,9 @@ function start(r: WebGLRenderer) {
         if (e.code === 'KeyR') drive.reset();
         drive.settings = adjustSettings(drive.settings, e.code);
       }
+      const race = raceKey(e);
+      if (race === 'panel') statsAsked = !statsAsked;
+      if (race === 'again' && drive.raceAgain()) lapsOffered = 0;
     }
     const view = viewKey(e);
     if (view && mode === 'drive') stopDriving();
@@ -83,6 +96,7 @@ function start(r: WebGLRenderer) {
     showcase.setCount(0);
     mode = 'drive';
     drive.enter(camera);
+    raceHud.showNote();
   }
 
   /** Hides the player's kart, releases its keys and puts the normal field of view back. */
@@ -145,7 +159,10 @@ function start(r: WebGLRenderer) {
       target.copy(pose.lookAt);
     } else if (mode === 'drive') {
       drive.tick(dt, driveKeys.read(), camera);
-      hud.showDrive(drive.state.speed, drive.settings, boostMeter(drive.state));
+      hud.showDrive(drive.state.speed, drive.settings);
+      for (const { laps } = drive.race; lapsOffered < laps.length; lapsOffered++)
+        if (bestLap.offer(laps[lapsOffered])) raceHud.pulseBest();
+      raceHud.update(raceView(drive.race, drive.state, bestLap.get()));
       target.copy(drive.group.position);
     } else if (mode === 'karts') {
       showcase.tick(dt, camera);
@@ -155,6 +172,8 @@ function start(r: WebGLRenderer) {
       camera.getWorldDirection(target).multiplyScalar(40).add(camera.position);
       target.y = world.heights.heightAt(target.x, target.z);
     }
+    raceHud.show(mode === 'drive');
+    hud.place(panelShown(mode, statsAsked), mode === 'drive');
     speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, drive.state.boost > 0) : 0);
     world.tiles.update(camera.position);
     world.followSun(target);

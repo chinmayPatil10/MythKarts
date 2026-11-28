@@ -1,6 +1,6 @@
 import { Group, Matrix4 } from 'three';
 import { NO_DRIFT } from '../src/drive/drift';
-import { boostMeter, createEffects, sparkColour } from '../src/drive/effects';
+import { createEffects, sparkColour } from '../src/drive/effects';
 import { createBoostPads } from '../src/track/boostPads';
 import { OLYMPUS_POINTS } from '../src/track/olympus';
 import { buildTrack } from '../src/track/trackModel';
@@ -20,9 +20,7 @@ test('sparks only while drifting, flames only while boosting, clear removes both
   for (let i = 0; i < 40; i++) e.update(0.016, kart, idle);
   expect(lit()).toBe(0);
 });
-test('meter and speed lines', () => {
-  expect(boostMeter(NO_DRIFT).value).toBe(0); expect(boostMeter({ ...NO_DRIFT, drift: 1, charge: 1.2 }).value).toBeCloseTo(0.5, 5);
-  expect(boostMeter({ ...NO_DRIFT, boost: 0.2 })).toEqual({ value: 1, colour: 0xff9f1c });
+test('speed lines', () => {
   expect(speedLineOpacity(30, false)).toBe(0); expect(speedLineOpacity(45, false)).toBeCloseTo(0.2, 5); expect(speedLineOpacity(10, true)).toBe(0.55);
 });
 test('pads are one mesh lying on the road', () => {

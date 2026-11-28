@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Myth Karts — Olympus terrain test</title>
+    <title>Myth Karts — Olympus</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet" />
@@ -11,9 +11,7 @@
       html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; font-family: Fredoka, system-ui, sans-serif; }
       #game { position: fixed; inset: 0; }
       #hud { z-index: 1; position: fixed; top: 12px; left: 12px; padding: 10px 14px; background: rgba(255,255,255,.88); color: #1d2b53; border-radius: 12px; font-size: 14px; line-height: 1.5; min-width: 180px; box-shadow: 0 2px 0 #1d2b53; user-select: none; }
-      #hud .meter { width: 100%; height: 10px; margin-top: 6px; border-radius: 6px; background: #e3e7f3; overflow: hidden; }
-      #hud .meter[hidden] { display: none; }
-      #hud .meter div { height: 100%; width: 0; }
+      #hud.driving { top: 120px; }
       #lines { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s;
         background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255,255,255,0) 0deg 4deg, rgba(255,255,255,.55) 4deg 4.6deg);
         -webkit-mask: radial-gradient(circle at 50% 55%, transparent 32%, #000 75%); mask: radial-gradient(circle at 50% 55%, transparent 32%, #000 75%); }
@@ -82,8 +80,7 @@
       <div class="lap" data-hud="lap-row"><span data-hud="lap">Lap 1 · 0:00.00</span></div>
       <div class="lap" data-hud="karts" hidden></div>
       <div class="lap" data-hud="drive" hidden></div>
-      <div class="meter" data-hud="boost-row" hidden><div data-hud="boost"></div></div>
-      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · M kart speed<br />3 drive · Shift / Space drift · R back to road<br />Z/X C/V camera · [ ] hills</div>
+      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · M kart speed<br />3 drive · Shift / Space drift · R back to road<br />H stats while driving · Enter race again<br />Z/X C/V camera · [ ] hills</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
