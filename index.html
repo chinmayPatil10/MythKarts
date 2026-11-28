@@ -22,12 +22,55 @@
       #hud .over { color: #ff6b35; }
       #hud .lap { margin-top: 6px; font-weight: 700; font-size: 16px; }
       #hud .keys { margin-top: 6px; font-size: 12px; opacity: .75; }
+      #race { --s: 1; --ink: #1d2b53; --orange: #ff6b35; --sun: #ffd23f; position: fixed; inset: 0; z-index: 1; pointer-events: none; user-select: none;
+        color: var(--ink); font-style: italic; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+      #race[hidden], #race [data-race][hidden] { display: none; }
+      #race small, #race b { display: block; }
+      #race > div { position: absolute; transform: scale(var(--s)); }
+      #race .tl { top: 18px; left: 18px; transform-origin: top left; }
+      #race .tr { top: 18px; right: 18px; transform-origin: top right; }
+      #race > .tc { top: 18px; left: 50%; transform: translateX(-50%) scale(var(--s)); transform-origin: top center; }
+      #race .br { right: 18px; bottom: 18px; transform-origin: bottom right; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+      #race .lapcard { position: relative; overflow: hidden; box-sizing: border-box; width: 172px; height: 78px; padding: 10px 16px; background: #fff; border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); }
+      #race .lapcard i { position: absolute; top: -4px; bottom: -4px; right: -14px; width: 48px; background: var(--orange); transform: skewX(-17deg); }
+      #race .lapcard i + i { right: 40px; width: 8px; background: var(--sun); }
+      #race .lapcard small { font-size: 12px; color: #6b7089; }
+      #race .lapcard b { position: relative; margin-top: 4px; font-size: 44px; }
+      #race .lapcard em { font-size: 24px; color: #6b7089; }
+      #race .timepill { box-sizing: border-box; min-width: 180px; height: 50px; padding: 9px 22px 0; background: var(--ink); border-radius: 12px; box-shadow: 0 6px 0 var(--orange); transform: skewX(-14deg); color: #fff; text-align: center; }
+      #race .timepill b { font-size: 32px; transform: skewX(14deg); }
+      #race .bestcard { box-sizing: border-box; min-width: 146px; height: 56px; padding: 7px 14px 0; background: var(--sun); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 0 var(--ink); text-align: center; }
+      #race .bestcard small { font-size: 11px; }
+      #race .bestcard b { margin-top: 3px; font-size: 26px; }
+      #race .bestcard.pulse { animation: best-pulse .5s ease-out; }
+      @keyframes best-pulse { 40% { transform: scale(1.18); } }
+      #race .dial { position: relative; box-sizing: border-box; width: 148px; height: 148px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 6px 0 var(--ink); text-align: center; }
+      #race .dial svg { position: absolute; top: -3px; left: -3px; width: 148px; height: 148px; fill: none; stroke: #ff9f1c; stroke-width: 10; stroke-linecap: round; }
+      #race .dial .rail { stroke: #e3e6f0; }
+      #race .dial b { position: relative; padding-top: 47px; font-size: 50px; }
+      #race .dial small { position: relative; margin-top: 2px; font-size: 13px; font-weight: 500; color: #6b7089; }
+      #race .boostrow { display: flex; align-items: center; gap: 14px; }
+      #race .boostrow span { font-size: 14px; color: #fff; text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px -1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px 1.5px var(--ink); }
+      #race [data-race="blocks"] { display: flex; gap: 4px; margin-right: 5px; }
+      #race [data-race="blocks"] i { box-sizing: border-box; width: 24px; height: 22px; background: #fff; border: 3px solid var(--ink); border-radius: 3px; transform: skewX(-18deg); }
+      #race [data-race="blocks"] i.on:nth-child(-n+2) { background: var(--sun); }
+      #race [data-race="blocks"] i.on:nth-child(3) { background: #ff9f1c; }
+      #race [data-race="blocks"] i.on:nth-child(4) { background: var(--orange); }
+      #race [data-race="blocks"] i.on:nth-child(5) { background: #e8450f; }
+      #race > .finish { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--s)); width: 300px; box-sizing: border-box; padding: 18px 22px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); }
+      #race .finish h2 { margin: 0 0 10px; font-size: 40px; text-align: center; color: var(--orange); }
+      #race .finish p { display: flex; justify-content: space-between; margin: 0; padding: 6px 10px; border-radius: 10px; font-size: 22px; }
+      #race .finish p.fastest { background: var(--sun); }
+      #race .finish p.sum { margin-top: 6px; border-top: 3px solid var(--ink); border-radius: 0; padding-top: 10px; font-size: 26px; }
+      #race .finish .again { margin-top: 12px; padding: 9px; background: var(--ink); color: #fff; border-radius: 12px; text-align: center; font-size: 17px; }
+      #race > .note { bottom: 18px; left: 50%; transform: translateX(-50%) scale(var(--s)); transform-origin: bottom center; white-space: nowrap; padding: 7px 16px; background: var(--ink); color: #fff; border-radius: 20px; font-size: 14px; font-weight: 500; }
       .no-webgl { max-width: 32rem; margin: 20vh auto 0; padding: 1.5rem; background: #fff; color: #1d2b53; border-radius: 12px; font-size: 1.1rem; line-height: 1.5; }
     </style>
   </head>
   <body>
     <div id="game"></div>
     <div id="lines"></div>
+    <div id="race" hidden></div>
     <div id="hud" aria-live="off">
       <dl>
         <dt>Load</dt><dd data-hud="load">…</dd>

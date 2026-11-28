@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { createRaceHud } from '../src/viewer/raceHud';
+import type { RaceView } from '../src/viewer/raceView';
+
+const view: RaceView = { lap: 1, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, finish: null };
+const setup = () => {
+  document.body.innerHTML = '<div id="race" hidden></div>';
+  const root = document.getElementById('race')!, hud = createRaceHud(root);
+  const $ = (name: string) => root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
+  return { root, hud, $ };
+};
+
+test('shows the values', () => {
+  const { hud, $ } = setup();
+  hud.update({ ...view, lap: 2, time: '1:28.4', best: '1:04.8', speed: 187, dial: 0.93, blocks: 4 });
+  expect([$('lap').textContent, $('time').textContent, $('best').textContent, $('speed').textContent]).toEqual(['2/3', '1:28.4', '1:04.8', '187']);
+  expect($('blocks').children.length).toBe(5);
+  expect($('blocks').querySelectorAll('.on').length).toBe(4);
+  expect($('arc').getAttribute('stroke-dasharray')).toBe('93 100');
+});
+test('an empty dial draws no arc', () => {
+  const { hud, $ } = setup();
+  hud.update(view); expect($('arc').getAttribute('visibility')).toBe('hidden');
+  hud.update({ ...view, dial: 0.5 }); expect($('arc').getAttribute('visibility')).toBe('visible');
+});
+test('writes nothing when nothing changed', () => {
+  const { root, hud } = setup();
+  const finish = { laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1 };
+  hud.update({ ...view, finish });
+  const seen = new MutationObserver(() => {});
+  seen.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
+  hud.update({ ...view, finish: { ...finish, laps: [...finish.laps] } });
+  expect(seen.takeRecords()).toEqual([]);
+});
+test('the finish card appears with the laps and goes away for a new race', () => {
+  const { hud, $ } = setup();
+  hud.update(view); expect($('finish').hidden).toBe(true);
+  hud.update({ ...view, finish: { laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1 } });
+  expect($('finish').hidden).toBe(false);
+  expect([...$('finish').querySelectorAll('[data-lap]')].map((e) => e.classList.contains('fastest'))).toEqual([false, true, false]);
+  expect([...$('finish').querySelectorAll('[data-lap] b')].map((e) => e.textContent)).toEqual(['1:10.00', '1:04.80', '1:05.20']);
+  expect($('total').textContent).toBe('3:20.00'); expect($('finish').textContent).toContain('Enter to race again');
+  hud.update(view); expect($('finish').hidden).toBe(true);
+});
+test('the note shows once, for five seconds', () => {
+  vi.useFakeTimers();
+  const { hud, $ } = setup();
+  expect($('note').hidden).toBe(true); hud.showNote(); expect($('note').hidden).toBe(false);
+  expect($('note').textContent).toBe('H for stats and keys');
+  vi.advanceTimersByTime(5000); expect($('note').hidden).toBe(true);
+  hud.showNote(); expect($('note').hidden).toBe(true); vi.useRealTimers();
+});
+test('show, scale and pulse', () => {
+  const { root, hud, $ } = setup();
+  hud.show(false); expect(root.hidden).toBe(true); hud.show(true); expect(root.hidden).toBe(false);
+  hud.scale(0.8); expect(root.style.getPropertyValue('--s')).toBe('0.8');
+  hud.pulseBest(); expect($('best').closest('.pulse')).not.toBeNull();
+});
