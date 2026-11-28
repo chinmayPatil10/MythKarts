@@ -7,7 +7,7 @@ export const KART_HALF_WIDTH = 1.7;
 export const RAILINGS = 10.8;
 const OPEN = 23, ARCH_POSTS = 10.4;
 /** Distance along the track over which the wall narrows and widens. */
-const BRIDGE_TAPER = 40, ARCH_TAPER = 15;
+const BRIDGE_TAPER = 40, ARCH_TAPER = 40;
 const DECK_OVERHANG = 3, ARCH_DEPTH = 1;
 
 const smooth = (u: number) => u * u * (3 - 2 * u);
@@ -26,6 +26,8 @@ export function createLimits(track: TrackModel, water: WaterModel) {
     line: (index: number): number => lines[index],
     /** How far the kart's centre may go. */
     limit: (index: number): number => lines[index] - KART_HALF_WIDTH,
+    /** How fast the wall moves out (+) or in (−) per metre along the track at `index`. */
+    slope: (index: number): number => (lines[(index + 1) % lines.length] - lines[(index - 1 + lines.length) % lines.length]) / (2 * step),
     /** The limit at a point near sample `index`, blended toward the next sample so it never steps. */
     limitAt(x: number, z: number, index: number): number {
       const s = track.samples[index], n = lines.length;
@@ -47,15 +49,24 @@ const CONTACT_MARGIN = 0.3;
 /**
  * Holds the kart inside `limit` metres of the centre line at `sample`: a small bounce, speed
  * lost once per hit by how head-on it was, and the heading eased round to slide along.
+ * `slope` is how fast the wall moves out per metre along the track: a narrowing wall faces
+ * the oncoming kart.
  */
-export function resolveWall(s: KartState, sample: TrackSample, limit: number, wasTouching: boolean): { state: KartState; touching: boolean; hit: boolean } {
+export function resolveWall(
+  s: KartState, sample: TrackSample, limit: number, wasTouching: boolean, slope = 0,
+): { state: KartState; touching: boolean; hit: boolean } {
   const lateral = (s.x - sample.pos.x) * sample.normal.x + (s.z - sample.pos.z) * sample.normal.z;
   const over = Math.abs(lateral) - limit;
   if (!(over > 0 || (wasTouching && over > -CONTACT_MARGIN))) return { state: s, touching: false, hit: false };
 
-  const side = Math.sign(lateral), outX = sample.normal.x * side, outZ = sample.normal.z * side;
+  const side = Math.sign(lateral), acrossX = sample.normal.x * side, acrossZ = sample.normal.z * side;
+  const flat = Math.hypot(sample.tangent.x, sample.tangent.z), tx = sample.tangent.x / flat, tz = sample.tangent.z / flat;
+  // the wall's own outward direction and the way along it, tilted where it widens or narrows
+  const tilt = Math.hypot(1, slope);
+  const outX = (acrossX - tx * slope) / tilt, outZ = (acrossZ - tz * slope) / tilt;
+  const alongX = (tx + acrossX * slope) / tilt, alongZ = (tz + acrossZ * slope) / tilt;
   let { x, z, vx, vz, speed, heading } = s;
-  if (over > 0) { x -= outX * over; z -= outZ * over; }
+  if (over > 0) { x -= acrossX * over; z -= acrossZ * over; }
   const into = vx * outX + vz * outZ;
   const hit = !wasTouching && into > 0;
   if (into > 0) {
@@ -67,8 +78,8 @@ export function resolveWall(s: KartState, sample: TrackSample, limit: number, wa
   // turn the way of travel (backwards when reversing) toward the nearer way along the wall
   const gear = Math.sign(speed || 1), travelX = Math.sin(heading) * gear, travelZ = Math.cos(heading) * gear;
   if (travelX * outX + travelZ * outZ > 0) {
-    const way = travelX * sample.tangent.x + travelZ * sample.tangent.z >= -1e-6 ? gear : -gear;
-    const wanted = Math.atan2(sample.tangent.x * way, sample.tangent.z * way);
+    const way = travelX * alongX + travelZ * alongZ >= -1e-6 ? gear : -gear;
+    const wanted = Math.atan2(alongX * way, alongZ * way);
     const turn = Math.atan2(Math.sin(wanted - heading), Math.cos(wanted - heading));
     heading += Math.max(-SLIDE_TURN * STEP, Math.min(SLIDE_TURN * STEP, turn));
   }

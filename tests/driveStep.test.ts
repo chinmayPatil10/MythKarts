@@ -45,3 +45,20 @@ test('off the road the kart is held to half speed', () => {
   for (let k = 0; k < 120; k++) f = step(f, gas, 0);
   expect(f.state.speed).toBeLessThan(23);
 });
+test('a narrowing wall is a real wall: it costs some speed and never shoves the kart sideways', () => {
+  // two runs into the start arch and one back into the bridge funnel, each starting inside the walls
+  for (const [from, side] of [[n - 24, 1], [n - 24, -1], [88, 1]] as const) {
+    const s = track.samples[from], heading = Math.atan2(s.tangent.x, s.tangent.z) + (from > n / 2 ? 0 : Math.PI);
+    let f: Footing = { state: { ...ground.returnPose(from), x: s.pos.x + s.normal.x * 19 * side, z: s.pos.z + s.normal.z * 19 * side, heading,
+      speed: 22.5, vx: Math.sin(heading) * 22.5, vz: Math.cos(heading) * 22.5 }, index: from, touching: false };
+    let hits = 0;
+    for (let k = 0; k < 150; k++) {
+      const next = step(f, gas, 0);
+      const inward = Math.abs(track.lateral(f.state.x, f.state.z, next.index)) - Math.abs(track.lateral(next.state.x, next.state.z, next.index));
+      expect(inward * 120).toBeLessThan(14);
+      if (next.hit) { hits++; expect(next.state.speed).toBeLessThan(f.state.speed - 1); }
+      f = next;
+    }
+    expect(hits).toBeGreaterThan(0);
+  }
+});

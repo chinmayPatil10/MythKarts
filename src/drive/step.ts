@@ -16,7 +16,7 @@ export function createDriveStep(track: TrackModel, ground: Ground, limits: Limit
     const moved = stepKart(from.state, input, grade, hill, offRoad);
     let surface = ground.surface(moved.x, moved.z, before.index);
     const limit = limits.limitAt(moved.x, moved.z, surface.index);
-    const wall = resolveWall(moved, track.samples[surface.index], limit, from.touching);
+    const wall = resolveWall(moved, track.samples[surface.index], limit, from.touching, limits.slope(surface.index));
     if (wall.state !== moved) surface = ground.surface(wall.state.x, wall.state.z, surface.index);
     if (ground.mustReturn(surface))
       return { state: ground.returnPose(surface.index), index: surface.index, touching: false, hit: false, returned: true };

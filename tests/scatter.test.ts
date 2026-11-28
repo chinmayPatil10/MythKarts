@@ -72,4 +72,10 @@ describe('createProps (headless)', () => {
       expect(b.position.y).toBeGreaterThan(WATER_LEVEL);
     }
   });
+  test('billboards stand near road height, so they can be seen', () => {
+    for (let k = 0; k < 4; k++) {
+      const b = props.getObjectByName(`billboard-${k}`)!, near = track.samples[track.nearestIndex(b.position.x, b.position.z)];
+      expect(Math.abs(b.position.y - near.pos.y)).toBeLessThanOrEqual(3);
+    }
+  });
 });

@@ -18,7 +18,7 @@ test('open road, bridge and start arch', () => {
 });
 test('the arch narrowing wraps round the start line', () => {
   expect(limits.line(n - 1)).toBeLessThan(11); expect(limits.line(1)).toBeLessThan(11);
-  expect(limits.line(n - 3)).toBeCloseTo(limits.line(3), 1); expect(limits.line(n - 12)).toBe(23);
+  expect(limits.line(n - 3)).toBeCloseTo(limits.line(3), 1); expect(limits.line(n - 22)).toBe(23);
 });
 test('the wall never jumps', () => { for (let i = 0; i < n; i++) expect(Math.abs(limits.line((i + 1) % n) - limits.line(i))).toBeLessThan(2.6); });
 test('no water is reachable off the bridge', () => {

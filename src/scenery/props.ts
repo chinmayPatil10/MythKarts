@@ -149,6 +149,8 @@ const BRANDS: [string, string, string][] = [
 const BILLBOARD_LAP_FRACTIONS = [0.06, 0.3, 0.55, 0.72];
 /** Far enough that the 14 m panels stay behind the walls. */
 const BILLBOARD_OUT = 31;
+/** Height difference from the road that still reads well, and how far to look for such ground. */
+const LEVEL_ENOUGH = 2.5, SEARCH_SAMPLES = 120;
 
 function drawBrand(g: CanvasRenderingContext2D, w: number, h: number, [title, tag, bg]: [string, string, string]) {
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -156,6 +158,31 @@ function drawBrand(g: CanvasRenderingContext2D, w: number, h: number, [title, ta
   g.fillStyle = '#1D2B53'; g.textAlign = 'center';
   g.font = '700 60px Fredoka, Arial'; g.fillText(title, w / 2, 100);
   g.font = '500 32px Fredoka, Arial'; g.fillText(tag, w / 2, 152);
+}
+
+/**
+ * A place behind the wall, near sample `index`, where the ground is close to road height so
+ * the board can be seen: the planned spot and side if they are level enough, else the
+ * nearest level one along the track.
+ */
+function billboardSpot(track: TrackModel, h: HeightField, index: number, preferred: number) {
+  const n = track.samples.length;
+  let best = { x: 0, y: 0, z: 0, index, side: preferred, score: Infinity };
+  for (let off = 0; off <= SEARCH_SAMPLES; off += 2) {
+    for (const along of off ? [off, -off] : [0]) {
+      for (const side of [preferred, -preferred]) {
+        const at = (index + along + n) % n, s = track.samples[at];
+        const x = s.pos.x + s.normal.x * side * BILLBOARD_OUT, z = s.pos.z + s.normal.z * side * BILLBOARD_OUT;
+        // another stretch of road must not be closer than the wall, nor the board in water
+        const near = track.samples[track.nearestIndex(x, z)], y = h.heightAt(x, z);
+        if (Math.hypot(near.pos.x - x, near.pos.z - z) < BILLBOARD_OUT - 1 || y < WATER_LEVEL + 1) continue;
+        const rise = Math.abs(y - near.pos.y);
+        if (rise <= LEVEL_ENOUGH) return { x, y, z, index: at, side };
+        if (rise < best.score) best = { x, y, z, index: at, side, score: rise };
+      }
+    }
+  }
+  return best;
 }
 
 function createBillboards(track: TrackModel, h: HeightField): Group[] {
@@ -167,7 +194,7 @@ function createBillboards(track: TrackModel, h: HeightField): Group[] {
     new BoxGeometry(0.5, 4, 0.5).translate(5, 2, -0.3),
   ]);
   return BILLBOARD_LAP_FRACTIONS.map((f, k) => {
-    const i = Math.floor(n * f), s = track.samples[i], side = k % 2 ? 1 : -1, brand = BRANDS[k];
+    const i = Math.floor(n * f), side = k % 2 ? 1 : -1, brand = BRANDS[k];
     const tex = canvasTexture(512, 200, (g, w, hh) => drawBrand(g, w, hh, brand));
     if (tex && typeof document !== 'undefined' && document.fonts) {
       // redraw once Fredoka arrives (it may load after the scene is built)
@@ -180,10 +207,10 @@ function createBillboards(track: TrackModel, h: HeightField): Group[] {
     const frame = new Mesh(frameGeo, frameMat); frame.castShadow = true; b.add(frame);
     const face = new Mesh(new PlaneGeometry(13.4, 5), tex ? new MeshStandardMaterial({ map: tex }) : mat(new Color(brand[2]).getHex()));
     face.position.set(0, 6, 0.21); b.add(face);
-    const x = s.pos.x + s.normal.x * side * BILLBOARD_OUT, z = s.pos.z + s.normal.z * side * BILLBOARD_OUT;
-    b.position.set(x, h.heightAt(x, z), z);
-    const back = track.samples[(i - 40 + n) % n];
-    b.lookAt(new Vector3(back.pos.x + back.normal.x * side * 2, b.position.y, back.pos.z + back.normal.z * side * 2));
+    const spot = billboardSpot(track, h, i, side);
+    b.position.set(spot.x, spot.y, spot.z);
+    const back = track.samples[(spot.index - 40 + n) % n];
+    b.lookAt(new Vector3(back.pos.x + back.normal.x * spot.side * 2, b.position.y, back.pos.z + back.normal.z * spot.side * 2));
     return b;
   });
 }

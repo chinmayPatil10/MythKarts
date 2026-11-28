@@ -42,7 +42,7 @@ Each side of every track sample has a **wall line**, a distance from the road ce
 | Bridge, including 3 samples past each end | 10.8 m (the railings) |
 | Start arch posts | 10.4 m (the inner face of the posts) |
 
-The line narrows and widens smoothly over 40 m before and after the bridge, and over 15 m at the start arch. It never lets the kart's centre reach water.
+The line narrows and widens smoothly over 40 m before and after the bridge and the start arch (the arch was 15 m; changed after code review, as it shoved the kart sideways). Where it narrows, the wall is hit like any other wall. It never lets the kart's centre reach water.
 
 ## Hitting a wall
 
