@@ -51,11 +51,11 @@
       #race .boostrow span { font-size: 14px; color: #fff; text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px -1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px 1.5px var(--ink); }
       #race [data-race="blocks"] { display: flex; gap: 4px; margin-right: 5px; }
       #race [data-race="blocks"] i { box-sizing: border-box; width: 24px; height: 22px; background: #fff; border: 3px solid var(--ink); border-radius: 3px; transform: skewX(-18deg); }
-      #race [data-race="blocks"] i:is(.on, .soon):nth-child(-n+2) { background: var(--sun); }
-      #race [data-race="blocks"] i:is(.on, .soon):nth-child(3) { background: #ff9f1c; }
-      #race [data-race="blocks"] i:is(.on, .soon):nth-child(4) { background: var(--orange); }
-      #race [data-race="blocks"] i:is(.on, .soon):nth-child(5) { background: #e8450f; }
-      #race [data-race="blocks"] i.soon { opacity: .45; }
+      #race [data-race="blocks"] i:is(.on, .soon):nth-child(-n+2) { background-color: var(--sun); }
+      #race [data-race="blocks"] i:is(.on, .soon):nth-child(3) { background-color: #ff9f1c; }
+      #race [data-race="blocks"] i:is(.on, .soon):nth-child(4) { background-color: var(--orange); }
+      #race [data-race="blocks"] i:is(.on, .soon):nth-child(5) { background-color: #e8450f; }
+      #race [data-race="blocks"] i.soon { background-image: linear-gradient(rgba(255,255,255,.62), rgba(255,255,255,.62)); }
       #race > .finish { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--s)); width: 300px; box-sizing: border-box; padding: 18px 22px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); }
       #race .finish h2 { margin: 0 0 10px; font-size: 40px; text-align: center; color: var(--orange); }
       #race .finish p { display: flex; justify-content: space-between; margin: 0; padding: 6px 10px; border-radius: 10px; font-size: 22px; }
