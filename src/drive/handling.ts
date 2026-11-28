@@ -1,11 +1,14 @@
+import { BOOST_FLOOR, BOOST_TOP, stepDrift, type DriftState } from './drift';
 import type { DriveInput } from './input';
+import { STEP } from './time';
 
-/** The simulation always advances by this much, so it behaves the same at any frame rate. */
-export const STEP = 1 / 120;
+export { STEP };
 /** Values tuned by the owner in the driving test (m/s and m/s²). */
 export const TOP_SPEED = 45;
 const ACCELERATION = 20, OVER_CAP = 18, BRAKE = 34, REVERSE = 12, MAX_REVERSE = 9, COAST = 7;
-const STEERING = 2, GRIP = 7.5, STEER_FADE_SPEED = 56;
+const STEERING = 2, GRIP = 7.5, DRIFT_GRIP = 2.5, STEER_FADE_SPEED = 56;
+/** While drifting: the fixed share of full turn into the drift, and how much steering still counts. */
+const DRIFT_TURN = 0.8, DRIFT_STEER = 0.5;
 /** Keys are all or nothing, so the steering eases toward them: seconds to full lock and back to straight. */
 const STEER_IN = 0.2, STEER_OUT = 0.1;
 /** Extra share of turn rate removed at top speed, to calm the kart when it is fast. */
@@ -21,7 +24,7 @@ export type KartState = {
   x: number; z: number; vx: number; vz: number; heading: number; speed: number;
   /** Eased steering, −1..1. */
   steer: number;
-};
+} & DriftState;
 
 /** The steering one step on; swapping sides centres first. */
 function easeSteering(current: number, wanted: number): number {
@@ -36,21 +39,29 @@ export const speedCap = (grade: number, strength: number): number =>
 
 /** One fixed step of arcade handling: speed, then steering and heading, then grip, then position. */
 export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false): KartState {
-  const cap = speedCap(grade, strength) * (offRoad ? OFF_ROAD_FACTOR : 1);
+  const sliding = stepDrift(s, input, s.speed, offRoad), boosting = sliding.boost > 0;
+  const hilly = speedCap(grade, strength), hill = hilly / TOP_SPEED;
+  // a boost raises the cap and ignores the grass
+  const cap = boosting ? BOOST_TOP * hill : hilly * (offRoad ? OFF_ROAD_FACTOR : 1);
+  const bleed = offRoad && !boosting ? OFF_ROAD_OVER_CAP : OVER_CAP;
   let speed = s.speed;
   if (input.throttle && speed < cap) speed = Math.min(speed + ACCELERATION * STEP, cap);
-  else if (speed > cap) speed = Math.max(speed - (offRoad ? OFF_ROAD_OVER_CAP : OVER_CAP) * STEP, cap);
+  else if (speed > cap) speed = Math.max(speed - bleed * STEP, cap);
   if (input.brake) speed = Math.max(speed - (speed > 0 ? BRAKE : REVERSE) * STEP, -MAX_REVERSE);
   if (!input.throttle && !input.brake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), COAST * STEP);
+  if (boosting) speed = Math.max(speed, Math.min(BOOST_FLOOR * hill, cap));
 
   const fast = Math.abs(speed);
   const authority = Math.min(fast / 10, 1) * (1 - 0.35 * Math.min(fast / STEER_FADE_SPEED, 1))
     * (1 - HIGH_SPEED_CALM * Math.min(fast / TOP_SPEED, 1));
   const steer = easeSteering(s.steer, input.steer);
-  const heading = s.heading + steer * STEERING * authority * Math.sign(speed || 1) * STEP;
+  // plain steering, blending into the drift's tighter turn as the kart leans into it
+  const into = Math.abs(sliding.lean);
+  const turn = steer * (1 - (1 - DRIFT_STEER) * into) + DRIFT_TURN * sliding.lean;
+  const heading = s.heading + turn * STEERING * authority * Math.sign(speed || 1) * STEP;
 
-  const pull = 1 - Math.exp(-GRIP * STEP);
+  const pull = 1 - Math.exp(-(GRIP - (GRIP - DRIFT_GRIP) * into) * STEP);
   const vx = s.vx + (Math.sin(heading) * speed - s.vx) * pull;
   const vz = s.vz + (Math.cos(heading) * speed - s.vz) * pull;
-  return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed, steer };
+  return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed, steer, ...sliding };
 }

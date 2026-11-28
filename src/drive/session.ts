@@ -5,6 +5,7 @@ import type { HeightField } from '../terrain/heightField';
 import type { WaterModel } from '../terrain/water';
 import type { TrackModel } from '../track/trackModel';
 import { createChaseCamera } from './camera';
+import { NO_DRIFT } from './drift';
 import { createGround, MAX_PROBE_DROP } from './ground';
 import { STEP, type KartState } from './handling';
 import { DEFAULT_SETTINGS, type DriveInput, type DriveSettings } from './input';
@@ -90,7 +91,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       group.visible = false;
       pending = 0;
       touching = false;
-      state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0 };
+      state = previous = { ...state, speed: 0, vx: 0, vz: 0, steer: 0, ...NO_DRIFT };
     },
     reset(): void { putBack(); stand(1, 1); },
     tick(dt: number, input: DriveInput, camera: PerspectiveCamera): void {
