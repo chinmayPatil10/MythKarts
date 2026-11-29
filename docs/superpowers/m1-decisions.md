@@ -35,3 +35,25 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 
 15. The game lowers resolution, then shadows, when frames get slow, and raises them again when there is room. There is no settings menu.
 16. The 30 FPS goal is not confirmed: it needs your test on this Mac.
+
+## #13 Banked turns
+
+17. No banking for now. The tightest corner is about 54 m in radius and only about 3 % of the lap is tighter than 80 m. Please judge after driving; the issue stays open until then.
+
+## Minor review findings left open
+
+| Issue | Finding |
+|---|---|
+| #3 | The ends of long chariots may be cut off in the single-kart view on a narrow window |
+| #8 | A bump can push a kart slightly past a wall for one step |
+| #9 | `Backspace` leaves a race without asking; the title can crowd the kart on short windows |
+| #10 | Water no longer receives shadows; tiles still compute colours that are never shown |
+| #10, #11 | Loading is somewhat longer (terrain bake, wider road field); the ground costs more per pixel |
+| #11 | Large round trees can overhang the wall slightly; pines are hollow seen from below |
+| #12 | Early quality steps do little on non-retina screens; quality may switch about once a minute on a borderline machine |
+| #7 | The best-lap card pulses again on returning to the race; `M` result is hidden unless the panel is open; a best lap is saved whatever the hill setting; cards can overlap below about 400 px wide; finish lap times may differ from the total by hundredths |
+
+## Not verified
+
+- Frame rate on the test machine.
+- How the driving, bots and screens feel when played by hand.
