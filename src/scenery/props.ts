@@ -50,12 +50,15 @@ function createTrees(spots: Placement[]): InstancedMesh[] {
   const trunkG = new CylinderGeometry(0.4, 0.5, 2.3, 6).translate(0, 0.85, 0); // base 0.3 m below ground
   const leafG = new ConeGeometry(2.4, 6, 7).translate(0, 5, 0);
   const trunks = new InstancedMesh(trunkG, mat('#8A6A4A'), spots.length);
-  const leaves = new InstancedMesh(leafG, mat('#3FA34D'), spots.length);
+  const leaves = new InstancedMesh(leafG, mat('#FFFFFF'), spots.length);
   trunks.name = 'tree-trunks'; leaves.name = 'tree-leaves';
   const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), p = new Vector3(), s = new Vector3();
+  // each tree its own green; a separate sequence, so nothing else moves
+  const shades = mulberry32(5), shade = new Color();
   spots.forEach((t, i) => {
     m.compose(p.set(t.x, t.y, t.z), q.setFromAxisAngle(up, t.rotY), s.setScalar(t.scale));
     trunks.setMatrixAt(i, m); leaves.setMatrixAt(i, m);
+    leaves.setColorAt(i, shade.setHSL(0.26 + shades() * 0.12, 0.5 + shades() * 0.15, 0.26 + shades() * 0.14, SRGBColorSpace));
   });
   for (const im of [trunks, leaves]) { im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); }
   return [trunks, leaves];

@@ -1,7 +1,5 @@
-import {
-  Color, DirectionalLight, Fog, HemisphereLight, MeshStandardMaterial, Scene, Vector3,
-} from 'three';
-import { PALETTE, SHADOW_MAP_SIZE, WORLD_SEED } from '../config';
+import { Color, DirectionalLight, Fog, HemisphereLight, Scene, type Vector3 } from 'three';
+import { SHADOW_MAP_SIZE, WORLD_SEED } from '../config';
 import { createProps } from '../scenery/props';
 import { buildHeightField, type HeightField } from '../terrain/heightField';
 import { buildRoadField, type RoadField } from '../terrain/roadField';
@@ -10,6 +8,10 @@ import { createBridge } from '../track/bridgeMesh';
 import { createLimits } from '../drive/limits';
 import { createBarriers } from '../track/barriers';
 import { createBoostPads } from '../track/boostPads';
+import { sharedUniforms, SUN_OFFSET } from './shared';
+import { createSky, HAZE } from './sky';
+import { terrainMaterial } from './terrainMaterial';
+import { bakeTerrainMap, noiseTexture } from './textures';
 import { createWaterSurface } from './waterMesh';
 import { TerrainTiles } from '../terrain/terrainTiles';
 import { OLYMPUS_POINTS } from '../track/olympus';
@@ -26,28 +28,28 @@ export type World = {
   buildMs: number;
   /** Moves the shadow-casting sun so its shadow box covers `target`. */
   followSun(target: Vector3): void;
-  /** Per-frame animation (water ripples). */
+  /** Per-frame animation: water and clouds. */
   tick(dt: number): void;
 };
 
-const SUN_OFFSET = new Vector3(120, 180, 60);
+/** Where the haze starts and where it is full (m): far hills stay clear. */
+const HAZE_FROM = 350, HAZE_FULL = 2600;
 const SHADOW_HALF = 90;
 
 export function buildWorld(scene: Scene): World {
   const t0 = performance.now();
-  scene.background = new Color(PALETTE.sky);
-  scene.fog = new Fog(PALETTE.fog, 300, 1800);
+  scene.background = new Color(HAZE);
+  scene.fog = new Fog(HAZE, HAZE_FROM, HAZE_FULL);
 
   const track = buildTrack(OLYMPUS_POINTS);
   const road = buildRoadField(track);
   const water = buildWater(WORLD_SEED);
   const heights = buildHeightField(road, WORLD_SEED, water);
 
-  const terrainMat = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
-  const tiles = new TerrainTiles(heights, road, terrainMat);
-  const waterSurface = createWaterSurface();
+  const shared = sharedUniforms(bakeTerrainMap(heights, road), noiseTexture());
+  const tiles = new TerrainTiles(heights, road, terrainMaterial(shared));
   scene.add(
-    tiles.group, createRoadMeshes(track), createBridge(track, heights, water), waterSurface.mesh,
+    tiles.group, createRoadMeshes(track), createBridge(track, heights, water), createWaterSurface(shared), createSky(shared),
     createBarriers(track, heights, createLimits(track, water)), createBoostPads(track),
     createProps(track, heights, road, WORLD_SEED),
   );
@@ -68,6 +70,6 @@ export function buildWorld(scene: Scene): World {
       sun.target.position.copy(target);
       sun.position.copy(target).add(SUN_OFFSET);
     },
-    tick: (dt) => waterSurface.tick(dt),
+    tick: (dt) => { shared.uTime.value += dt; },
   };
 }
