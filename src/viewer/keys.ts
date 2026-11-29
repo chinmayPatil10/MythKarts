@@ -17,3 +17,8 @@ export function raceKey(e: Parameters<typeof isPlainKey>[0] & { code: string }):
 
 /** The stats panel is up in the developer views; while driving or on the title it has to be asked for. */
 export const panelShown = (mode: ViewMode, asked: boolean): boolean => (mode !== 'drive' && mode !== 'title') || asked;
+
+/** Keys the game uses that would otherwise scroll the page or navigate away. */
+const PAGE_KEYS = ['Space', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+export const takesFromPage = (e: Parameters<typeof isPlainKey>[0] & { code: string }): boolean =>
+  !e.metaKey && !e.ctrlKey && !e.altKey && PAGE_KEYS.includes(e.code);

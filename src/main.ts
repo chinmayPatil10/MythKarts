@@ -12,7 +12,7 @@ import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
-import { isPlainKey, panelShown, raceKey, viewKey } from './viewer/keys';
+import { isPlainKey, panelShown, raceKey, takesFromPage, viewKey } from './viewer/keys';
 import { createRaceHud } from './viewer/raceHud';
 import { hudScale, raceView } from './viewer/raceView';
 import { createScreens } from './viewer/screens';
@@ -78,7 +78,7 @@ function start(r: WebGLRenderer) {
   fly.attach(r.domElement, () => mode === 'fly');
   window.addEventListener('keydown', (e) => {
     // keys the game uses must not scroll or navigate the page
-    if (['Space', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+    if (takesFromPage(e)) e.preventDefault();
     if (e.code === 'Digit3' && mode !== 'drive' && isPlainKey(e)) {
       if (flow.screen === 'title') pressFlow('Enter');
       else startDriving();

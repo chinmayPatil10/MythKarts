@@ -1,5 +1,5 @@
 import { PerspectiveCamera } from 'three';
-import { isPlainKey, panelShown, raceKey, viewKey } from '../src/viewer/keys';
+import { isPlainKey, panelShown, raceKey, takesFromPage, viewKey } from '../src/viewer/keys';
 import { createViewMemory } from '../src/viewer/viewMemory';
 
 const key = (extra: Partial<KeyboardEvent> = {}) => ({ metaKey: false, ctrlKey: false, altKey: false, repeat: false, ...extra });
@@ -29,4 +29,10 @@ test('race keys', () => {
 });
 test('the stats panel hides only while driving', () => {
   expect([panelShown('drive', false), panelShown('drive', true), panelShown('title', false), panelShown('tour', false), panelShown('karts', false)]).toEqual([false, true, false, true, true]);
+});
+test('game keys are kept from the page, but never when a browser shortcut is meant', () => {
+  const taken = (code: string, over: Partial<KeyboardEvent> = {}) => takesFromPage({ code, ...key(over) });
+  expect(['Space', 'Backspace', 'ArrowLeft', 'ArrowDown'].map((c) => taken(c))).toEqual([true, true, true, true]);
+  expect(taken('ArrowDown', { repeat: true })).toBe(true); expect(taken('KeyR')).toBe(false);
+  for (const held of ['metaKey', 'ctrlKey', 'altKey'] as const) expect(taken('ArrowLeft', { [held]: true })).toBe(false);
 });
