@@ -131,7 +131,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       draw(snap ? 1 : alpha, frame, camera);
       // a waiting kart's wheels still turn to the steering
       field.karts.forEach((k, i) => views[i].kart.update(frame, k.state.speed, k.state.steer));
-      effects.update(frame, views[0].kart.group, me().state);
+      effects.update(frame, views[0].kart.group, me().state, camera.position);
       follow(camera, this.settings, frame);
       snap = false;
     },

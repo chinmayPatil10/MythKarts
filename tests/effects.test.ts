@@ -1,4 +1,4 @@
-import { Group, Matrix4 } from 'three';
+import { DataTexture, Group, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
 import { NO_DRIFT } from '../src/drive/drift';
 import { createEffects, sparkColour } from '../src/drive/effects';
 import { createBoostPads } from '../src/track/boostPads';
@@ -46,4 +46,24 @@ test('sparks come at the same rate whatever the frame rate', () => {
   const at60 = alive(60);
   expect(at60).toBeGreaterThan(35); expect(at60).toBeLessThan(50);
   for (const fps of [30, 144]) expect(Math.abs(alive(fps) - at60)).toBeLessThanOrEqual(5);
+});
+test('sparks are soft glowing streaks that face the viewer, not blocks', () => {
+  const e = createEffects(), kart = new Group(), eye = new Vector3(0, 6, -14);
+  e.update(0.016, kart, { ...NO_DRIFT, drift: 1, charge: 1, speed: 30 }, eye);
+  expect(e.sparks.geometry.getAttribute('position').count).toBe(4);
+  const material = e.sparks.material as MeshBasicMaterial, pixels = (material.map as DataTexture).image;
+  expect([material.transparent, material.depthWrite]).toEqual([true, false]);
+  const alpha = (x: number, y: number) => (pixels.data as Uint8Array)[(y * pixels.width + x) * 4 + 3];
+  const mid = pixels.width >> 1;
+  expect(alpha(mid, mid)).toBeGreaterThan(240); expect(alpha(0, 0)).toBe(0); expect(alpha(mid, 2)).toBeLessThan(alpha(mid, mid >> 1));
+  const m = new Matrix4(), x = new Vector3(), y = new Vector3(), z = new Vector3(), at = new Vector3();
+  let seen = 0;
+  for (let i = 0; i < e.sparks.count; i++) {
+    e.sparks.getMatrixAt(i, m);
+    if (m.determinant() === 0) continue;
+    seen++; m.extractBasis(x, y, z); at.setFromMatrixPosition(m);
+    expect(y.length()).toBeGreaterThan(x.length() * 1.5); // longer than wide
+    expect(z.normalize().dot(eye.clone().sub(at).normalize())).toBeGreaterThan(0.5);
+  }
+  expect(seen).toBeGreaterThan(0);
 });

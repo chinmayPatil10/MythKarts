@@ -61,3 +61,4 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 ## After the owner's first test
 
 18. Bots are eased to moderate difficulty: their own speeds from 86 % to 98 % of yours (was about 100 % to 105 %), less catch-up. In simulation a clean driver who never boosts finishes about 2nd, an average one about 4th, a slow one about 7th. This replaces decision 7.
+19. Drift sparks are now glowing streaks with white-hot centres instead of small blocks.
