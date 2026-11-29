@@ -19,11 +19,11 @@ test('road height on the centreline matches the track', () => {
   expect(field.roadHeight(s.pos.x, s.pos.z)).toBeCloseTo(s.pos.y, 0);
 });
 test('far from the road reports the radius', () => {
-  expect(field.distance(TERRAIN_CENTER.x + 900, TERRAIN_CENTER.z + 900)).toBe(60);
+  expect(field.distance(TERRAIN_CENTER.x + 900, TERRAIN_CENTER.z + 900)).toBe(90);
 });
 test('outside the grid returns radius and a finite edge height', () => {
   const x = TERRAIN_CENTER.x + TERRAIN_SIZE, z = TERRAIN_CENTER.z;
-  expect(field.distance(x, z)).toBe(60);
+  expect(field.distance(x, z)).toBe(90);
   expect(Number.isFinite(field.roadHeight(x, z))).toBe(true);
 });
 test('builds in under 1 s', () => { const t0 = performance.now(); buildRoadField(track); expect(performance.now() - t0).toBeLessThan(1000); });

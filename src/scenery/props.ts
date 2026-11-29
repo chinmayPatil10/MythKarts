@@ -46,26 +46,62 @@ export function createProps(track: TrackModel, h: HeightField, road: RoadField, 
   return group;
 }
 
+/** One in this many trees is a round broadleaf; the rest are pines. */
+const ROUND_EVERY = 3;
+
+/** Three cones, each smaller and higher than the last. */
+const pineShape = () => merge([
+  new ConeGeometry(2.5, 3.4, 6, 1, true).translate(0, 3.2, 0),
+  new ConeGeometry(2.0, 3.0, 6, 1, true).translate(0, 4.9, 0),
+  new ConeGeometry(1.4, 2.7, 6, 1, true).translate(0, 6.6, 0),
+]);
+/** A clump of three faceted balls. */
+const roundShape = () => merge([
+  new IcosahedronGeometry(2.3, 0).translate(0, 3.9, 0),
+  new IcosahedronGeometry(1.6, 0).translate(1.3, 3.2, 0.5),
+  new IcosahedronGeometry(1.5, 0).translate(-1.0, 4.9, -0.4),
+]);
+
 function createTrees(spots: Placement[]): InstancedMesh[] {
   const trunkG = new CylinderGeometry(0.4, 0.5, 2.3, 6).translate(0, 0.85, 0); // base 0.3 m below ground
-  const leafG = new ConeGeometry(2.4, 6, 7).translate(0, 5, 0);
+  const round = spots.filter((_, i) => i % ROUND_EVERY === 0), pines = spots.filter((_, i) => i % ROUND_EVERY !== 0);
   const trunks = new InstancedMesh(trunkG, mat('#8A6A4A'), spots.length);
-  const leaves = new InstancedMesh(leafG, mat('#FFFFFF'), spots.length);
-  trunks.name = 'tree-trunks'; leaves.name = 'tree-leaves';
+  trunks.name = 'tree-trunks';
   const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), p = new Vector3(), s = new Vector3();
+  const place = (t: Placement) => m.compose(p.set(t.x, t.y, t.z), q.setFromAxisAngle(up, t.rotY), s.setScalar(t.scale));
+  spots.forEach((t, i) => trunks.setMatrixAt(i, place(t)));
   // each tree its own green; a separate sequence, so nothing else moves
   const shades = mulberry32(5), shade = new Color();
-  spots.forEach((t, i) => {
-    m.compose(p.set(t.x, t.y, t.z), q.setFromAxisAngle(up, t.rotY), s.setScalar(t.scale));
-    trunks.setMatrixAt(i, m); leaves.setMatrixAt(i, m);
-    leaves.setColorAt(i, shade.setHSL(0.26 + shades() * 0.12, 0.5 + shades() * 0.15, 0.26 + shades() * 0.14, SRGBColorSpace));
-  });
-  for (const im of [trunks, leaves]) { im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); }
-  return [trunks, leaves];
+  const crowns = (name: string, shape: BufferGeometry, at: Placement[], hue: number, light: number) => {
+    const leaves = new InstancedMesh(shape, mat('#FFFFFF'), at.length);
+    leaves.name = name;
+    at.forEach((t, i) => {
+      leaves.setMatrixAt(i, place(t));
+      leaves.setColorAt(i, shade.setHSL(hue + shades() * 0.1, 0.5 + shades() * 0.15, light + shades() * 0.12, SRGBColorSpace));
+    });
+    return leaves;
+  };
+  const all = [trunks, crowns('tree-leaves', pineShape(), pines, 0.28, 0.24), crowns('tree-round', roundShape(), round, 0.22, 0.34)];
+  for (const im of all) { im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); }
+  return all;
+}
+
+/** A boulder: a faceted ball with every corner pushed in or out by its own amount. */
+function boulderShape(): BufferGeometry {
+  const g = new IcosahedronGeometry(1, 1), p = g.getAttribute('position'), v = new Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    // the push depends only on the place, so shared corners stay together
+    const bump = Math.sin(v.x * 5.1 + v.y * 3.3) * Math.cos(v.z * 4.7 - v.y * 2.1);
+    v.multiplyScalar(1 + bump * 0.28);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 function createRocks(spots: Placement[], rng: () => number): InstancedMesh {
-  const rocks = new InstancedMesh(new IcosahedronGeometry(1, 0), mat(PALETTE.rock), spots.length);
+  const rocks = new InstancedMesh(boulderShape(), mat(PALETTE.rock), spots.length);
   rocks.name = 'rocks';
   const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), p = new Vector3(), s = new Vector3();
   spots.forEach((r, i) => {

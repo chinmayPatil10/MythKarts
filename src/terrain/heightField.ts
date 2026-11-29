@@ -33,7 +33,7 @@ const MASSIF = { x: 130, z: 610, height: 120, sigma: 380 };
 const RING = { height: 260, inner: 700, outer: 1000 };
 /** Carve fully flat to just past the curb, blend back to nature by this far out. */
 const CARVE_INNER = ROAD_HALF_WIDTH + CURB_WIDTH + 1;
-const CARVE_OUTER = ROAD_HALF_WIDTH + 45;
+const CARVE_OUTER = ROAD_HALF_WIDTH + 70;
 /** Terrain sits this far under the road surface. */
 const ROAD_CLEARANCE = 0.3;
 
