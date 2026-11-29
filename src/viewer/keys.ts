@@ -10,12 +10,10 @@ export function viewKey(e: Parameters<typeof isPlainKey>[0] & { code: string }):
   return e.code === 'Digit1' ? 'tour' : e.code === 'Digit2' ? 'fly' : null;
 }
 
-/** Enter races again and H shows the stats panel; plain presses only. */
-export function raceKey(e: Parameters<typeof isPlainKey>[0] & { code: string }): 'again' | 'panel' | null {
-  if (!isPlainKey(e)) return null;
-  if (e.code === 'Enter' || e.code === 'NumpadEnter') return 'again';
-  return e.code === 'KeyH' ? 'panel' : null;
+/** H shows the stats panel; plain presses only. */
+export function raceKey(e: Parameters<typeof isPlainKey>[0] & { code: string }): 'panel' | null {
+  return isPlainKey(e) && e.code === 'KeyH' ? 'panel' : null;
 }
 
-/** The stats panel is always up except while driving, where it has to be asked for. */
-export const panelShown = (mode: ViewMode, asked: boolean): boolean => mode !== 'drive' || asked;
+/** The stats panel is up in the developer views; while driving or on the title it has to be asked for. */
+export const panelShown = (mode: ViewMode, asked: boolean): boolean => (mode !== 'drive' && mode !== 'title') || asked;

@@ -29,6 +29,9 @@ export function startRace(at: number, length: number): Race {
   return { at, progress: at > length / 2 ? at - length : at, started: false, time: 0, laps: [], finished: false };
 }
 
+/** Starts the clock now, for a start signalled before the line is reached. */
+export const startClock = (race: Race): Race => ({ ...race, started: true });
+
 /** One fixed step of the race, with the kart now `at` along the loop. */
 export function stepRace(race: Race, at: number, length: number): Race {
   let moved = at - race.at;

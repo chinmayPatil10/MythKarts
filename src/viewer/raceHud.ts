@@ -6,7 +6,7 @@ const NOTE_TIME = 5000;
 const ARC = 'M31.6 116.4A60 60 0 1 1 116.4 116.4';
 
 const MARKUP = `
-<div class="tl"><div class="lapcard"><i></i><i></i><small>LAP</small><b data-race="lap"><span>1</span><em>/${LAPS}</em></b></div></div>
+<div class="tl"><div class="lapcard"><i></i><i></i><small>LAP</small><b data-race="lap"><span>1</span><em>/${LAPS}</em></b></div><div class="placecard" data-race="place" hidden></div></div>
 <div class="tc"><div class="timepill"><b data-race="time">0:00.0</b></div></div>
 <div class="tr"><div class="bestcard"><small>BEST LAP</small><b data-race="best">–:––</b></div></div>
 <div class="br">
@@ -17,10 +17,12 @@ const MARKUP = `
   <div class="boostrow"><span data-race="label">BOOST</span><div data-race="blocks">${'<i></i>'.repeat(BLOCKS)}</div></div>
 </div>
 <div class="finish" data-race="finish" hidden>
-  <h2>FINISH</h2>
+  <h2><span data-race="result"></span> place</h2>
+  <div class="columns"><div>
   ${Array.from({ length: LAPS }, (_, i) => `<p data-lap="${i}"><span>Lap ${i + 1}</span><b></b></p>`).join('')}
   <p class="sum"><span>Total</span><b data-race="total"></b></p>
-  <div class="again">Enter to race again</div>
+  </div><ol data-race="table"></ol></div>
+  <div class="again">Enter race again · Backspace menu</div>
 </div>
 <div class="note" data-race="note" hidden>H for stats and keys</div>`;
 
@@ -31,6 +33,7 @@ export function createRaceHud(root: HTMLElement) {
   const lap = find('lap').querySelector('span')!, time = find('time'), best = find('best'), speed = find('speed');
   const arc = find('arc'), blocks = [...find('blocks').children] as HTMLElement[], label = find('label');
   const finish = find('finish'), total = find('total'), note = find('note');
+  const place = find('place'), result = find('result'), table = find('table');
   const rows = [...finish.querySelectorAll('[data-lap]')];
   let shown: Partial<RaceView> = {}, finishShown: string | undefined, noted = false;
 
@@ -55,9 +58,13 @@ export function createRaceHud(root: HTMLElement) {
           if (block.style.getPropertyValue(name) !== reach(end)) block.style.setProperty(name, reach(end));
       });
       if (changed(view, 'ready')) label.textContent = view.ready ? 'SHIFT' : 'BOOST';
-      const result = JSON.stringify(view.finish);
-      if (result !== finishShown) {
-        finishShown = result;
+      if (changed(view, 'place') || changed(view, 'field')) {
+        place.hidden = view.field < 2;
+        place.textContent = `${view.place} / ${view.field}`;
+      }
+      const finishNow = JSON.stringify(view.finish);
+      if (finishNow !== finishShown) {
+        finishShown = finishNow;
         finish.hidden = !view.finish;
         if (view.finish) {
           const { laps, fastest } = view.finish;
@@ -66,6 +73,13 @@ export function createRaceHud(root: HTMLElement) {
             row.classList.toggle('fastest', i === fastest);
           });
           total.textContent = view.finish.total;
+          result.textContent = view.finish.place;
+          table.replaceChildren(...view.finish.table.map((entry, i) => {
+            const row = document.createElement('li');
+            row.className = entry.you ? 'you' : '';
+            for (const text of [String(i + 1), entry.name, entry.time]) row.appendChild(document.createElement('span')).textContent = text;
+            return row;
+          }));
         }
       }
       shown = view;

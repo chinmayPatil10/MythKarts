@@ -1,7 +1,7 @@
 import { NO_DRIFT } from '../src/drive/drift';
 import { startRace } from '../src/drive/race';
 import { createBestLap } from '../src/platform/bestLap';
-import { boostBar, formatTime, hudScale, raceView } from '../src/viewer/raceView';
+import { boostBar, formatTime, hudScale, ordinal, raceView } from '../src/viewer/raceView';
 
 const memory = (initial?: string) => {
   const map = new Map(initial === undefined ? [] : [['myth-karts-best-lap-2', initial]]);
@@ -51,9 +51,24 @@ test('card scale', () => expect([hudScale(1920, 1080), hudScale(880, 700), hudSc
 test('the view while racing and when finished', () => {
   const kart = { ...NO_DRIFT, speed: -28 };
   const racing = { ...startRace(0, 1000), started: true, time: 88.45, laps: [64.8] };
-  expect(raceView(racing, kart, null)).toEqual({ lap: 2, time: '1:28.4', best: '–:––', speed: 101, dial: 0.5, blocks: 0, preview: 0, ready: false, finish: null });
+  expect(raceView(racing, kart, null)).toEqual({ lap: 2, time: '1:28.4', best: '–:––', speed: 101, dial: 0.5, blocks: 0, preview: 0, ready: false, place: '1st', field: 1, finish: null });
   const done = { ...racing, time: 200, laps: [70, 64.8, 65.2], finished: true };
   expect(raceView(done, { ...kart, speed: 60 }, 63.123).dial).toBe(1);
   expect(raceView(done, kart, 63.123).best).toBe('1:03.1');
-  expect(raceView(done, kart, 63.123).finish).toEqual({ laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1 });
+  expect(raceView(done, kart, 63.123).finish).toEqual({ laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1, place: '1st', table: [{ name: '', time: '3:20.00', you: true }] });
+});
+test('places read as 1st, 2nd, 3rd', () => expect([1, 2, 3, 4, 8, 11, 12].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '8th', '11th', '12th']));
+test('the view carries your place, and the results list everyone in order', () => {
+  const done = (time: number) => ({ ...startRace(0, 1000), started: true, finished: true, time, progress: 3000, laps: [60, 60, time - 120] });
+  const running = { ...startRace(0, 1000), started: true, time: 190, progress: 2900, laps: [64, 64] };
+  const karts = [{ name: 'Bolt Racer', race: done(185) }, { name: 'Neon Dart', race: running }, { name: 'Helios Chariot', race: done(181.5) }];
+  const view = raceView(karts[0].race, { ...NO_DRIFT, speed: 0 }, null, karts);
+  expect([view.place, view.field]).toEqual(['2nd', 3]);
+  expect(view.finish?.place).toBe('2nd');
+  expect(view.finish?.table).toEqual([
+    { name: 'Helios Chariot', time: '3:01.50', you: false },
+    { name: 'Bolt Racer', time: '3:05.00', you: true },
+    { name: 'Neon Dart', time: 'racing', you: false },
+  ]);
+  expect(raceView(karts[0].race, { ...NO_DRIFT, speed: 0 }, null).field).toBe(1);
 });

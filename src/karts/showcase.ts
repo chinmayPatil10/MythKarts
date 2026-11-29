@@ -11,6 +11,8 @@ export type Showcase = {
   setCount(n: ShowcaseCount): void;
   /** With one kart showing, shows the next of the roster. */
   next(): void;
+  /** Picks which of the roster the single view shows. */
+  show(index: number): void;
   /** The names of the karts showing. */
   names(): string[];
   /** Moves wheels, picks detail by distance and writes the camera pose; does nothing to the camera when count is 0. */
@@ -73,6 +75,11 @@ export function createShowcase(track: TrackModel): Showcase {
       if (count !== 1) return;
       single = (single + 1) % ROSTER.length;
       fill(count);
+    },
+    show(index) {
+      if (index === single) return;
+      single = index;
+      if (count === 1) fill(count);
     },
     names: () => [...names],
     tick(dt, camera) {

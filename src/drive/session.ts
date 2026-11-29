@@ -41,7 +41,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
   };
   dress(ROSTER[0]);
 
-  let pending = 0, hits = 0, returns = 0, snap = true;
+  let pending = 0, hits = 0, returns = 0, snap = true, held = false;
   const me = () => field.karts[0];
 
   const draw = (alpha: number, frame: number, camera?: PerspectiveCamera) => {
@@ -80,9 +80,14 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       this.restart();
       return true;
     },
+    /** Keeps every kart waiting, for the countdown. */
+    hold(): void { held = true; },
+    /** GO: the karts may move and every clock starts. */
+    go(): void { held = false; pending = 0; field.go(); },
     /** Everyone back to the grid, whatever the state of the race. */
     restart(): void {
       field.restart();
+      held = false;
       pending = 0; returns = 0; hits = 0;
       calm();
       drawNow();
@@ -113,7 +118,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     reset(): void { field.putBack(0); snap = true; calm(); draw(1, 0); },
     tick(dt: number, input: DriveInput, camera: PerspectiveCamera): void {
       const frame = Math.min(dt, MAX_FRAME);
-      for (pending += frame; pending >= STEP - 1e-9; pending -= STEP) {
+      for (pending += held ? 0 : frame; pending >= STEP - 1e-9; pending -= STEP) {
         const drifting = me().state.drift;
         const [mine] = field.step(input, this.settings.hill);
         if (me().state.drift && !drifting) views[0].hop();
@@ -122,6 +127,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       }
       const alpha = Math.min(1, Math.max(0, pending / STEP));
       draw(snap ? 1 : alpha, frame, camera);
+      // a waiting kart's wheels still turn to the steering
       field.karts.forEach((k, i) => views[i].kart.update(frame, k.state.speed, k.state.steer));
       effects.update(frame, views[0].kart.group, me().state);
       follow(camera, this.settings, frame);

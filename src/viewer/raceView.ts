@@ -1,4 +1,5 @@
 import { BOOST_CAPACITY, BOOST_TOP, boostFor, type DriftState } from '../drive/drift';
+import { standings } from '../drive/field';
 import { currentLap, type Race } from '../drive/race';
 
 export const BLOCKS = 5;
@@ -20,8 +21,20 @@ export type RaceView = {
   preview: number;
   /** There is boost to spend. */
   ready: boolean;
-  finish: null | { laps: string[]; total: string; fastest: number };
+  /** Your place, and how many are racing. */
+  place: string;
+  field: number;
+  finish: null | { laps: string[]; total: string; fastest: number; place: string; table: ResultRow[] };
 };
+export type ResultRow = { name: string; time: string; you: boolean };
+/** A kart as the results need it. */
+export type Entry = { name: string; race: Race };
+
+/** 1st, 2nd, 3rd, 4th… */
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+}
 
 /** Minutes, seconds and `decimals` places, cut off as a running clock is. */
 export function formatTime(sec: number, decimals: 1 | 2): string {
@@ -44,9 +57,14 @@ export function boostBar(s: Pick<DriftState, 'drift' | 'charge' | 'stored'>): { 
 export const hudScale = (width: number, height: number): number =>
   Math.min(1, Math.max(SMALLEST, Math.min(width / FULL_WIDTH, height / FULL_HEIGHT)));
 
-export function raceView(race: Race, kart: DriftState & { speed: number }, best: number | null): RaceView {
-  const speed = Math.abs(kart.speed);
+const total = (race: Race): string => formatTime(race.laps.reduce((sum, lap) => sum + lap, 0), 2);
+
+/** `karts` is everyone racing, you first. */
+export function raceView(race: Race, kart: DriftState & { speed: number }, best: number | null, karts: Entry[] = [{ name: '', race }]): RaceView {
+  const speed = Math.abs(kart.speed), order = standings(karts), place = ordinal(order.indexOf(0) + 1);
   return {
+    place,
+    field: karts.length,
     lap: currentLap(race),
     time: formatTime(race.time, 1),
     best: best === null ? '–:––' : formatTime(best, 1),
@@ -56,8 +74,10 @@ export function raceView(race: Race, kart: DriftState & { speed: number }, best:
     ready: kart.stored > 0,
     finish: race.finished ? {
       laps: race.laps.map((lap) => formatTime(lap, 2)),
-      total: formatTime(race.laps.reduce((sum, lap) => sum + lap, 0), 2),
+      total: total(race),
       fastest: race.laps.indexOf(Math.min(...race.laps)),
+      place,
+      table: order.map((i) => ({ name: karts[i].name, time: karts[i].race.finished ? total(karts[i].race) : 'racing', you: i === 0 })),
     } : null,
   };
 }

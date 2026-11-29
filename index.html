@@ -55,13 +55,35 @@
       #race [data-race="blocks"] i:nth-child(3) { --colour: #ff9f1c; }
       #race [data-race="blocks"] i:nth-child(4) { --colour: var(--orange); }
       #race [data-race="blocks"] i:nth-child(5) { --colour: #e8450f; }
-      #race > .finish { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--s)); width: 300px; box-sizing: border-box; padding: 18px 22px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); }
+      #race > .finish { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--s)); width: 520px; box-sizing: border-box; padding: 18px 22px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); }
       #race .finish h2 { margin: 0 0 10px; font-size: 40px; text-align: center; color: var(--orange); }
       #race .finish p { display: flex; justify-content: space-between; margin: 0; padding: 6px 10px; border-radius: 10px; font-size: 22px; }
       #race .finish p.fastest { background: var(--sun); }
       #race .finish p.sum { margin-top: 6px; border-top: 3px solid var(--ink); border-radius: 0; padding-top: 10px; font-size: 26px; }
       #race .finish .again { margin-top: 12px; padding: 9px; background: var(--ink); color: #fff; border-radius: 12px; text-align: center; font-size: 17px; }
       #race > .note { bottom: 18px; left: 50%; transform: translateX(-50%) scale(var(--s)); transform-origin: bottom center; white-space: nowrap; padding: 7px 16px; background: var(--ink); color: #fff; border-radius: 20px; font-size: 14px; font-weight: 500; }
+      #race .placecard { margin-top: 14px; display: inline-block; padding: 6px 16px; background: var(--ink); color: #fff; border-radius: 14px; box-shadow: 0 5px 0 var(--orange); font-size: 24px; }
+      #race .finish .columns { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; align-items: start; }
+      #race .finish .columns p { font-size: 16px; padding: 5px 8px; }
+      #race .finish .columns p.sum { font-size: 17px; }
+      #race .finish ol { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+      #race .finish li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+      #race .finish li.you { background: var(--sun); }
+      #screens { --s: 1; --ink: #1d2b53; --orange: #ff6b35; --sun: #ffd23f; position: fixed; inset: 0; z-index: 1; pointer-events: none; user-select: none; color: var(--ink); font-weight: 700; text-align: center; }
+      #screens [data-screen][hidden] { display: none; }
+      #screens button { font: inherit; cursor: pointer; pointer-events: auto; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); background: #fff; color: var(--ink); }
+      #screens button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+      #screens .title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4vh 12px; box-sizing: border-box; }
+      #screens h1 { margin: 0; font-size: calc(76px * var(--s)); font-style: italic; color: #fff; text-shadow: 0 6px 0 var(--ink), 3px 0 var(--ink), -3px 0 var(--ink), 0 -3px var(--ink), 3px 3px var(--ink), -3px -3px var(--ink), 3px -3px var(--ink), -3px 3px var(--ink); margin-bottom: auto; }
+      #screens h1 span { color: var(--sun); }
+      #screens .picker { display: flex; align-items: center; gap: 14px; }
+      #screens .picker button { width: 52px; height: 52px; border-radius: 50%; font-size: 20px; }
+      #screens .card { min-width: 250px; padding: 8px 18px; background: #fff; border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); }
+      #screens .card small { display: block; font-size: 13px; color: #6b7089; }
+      #screens .card b { display: block; font-size: 28px; font-style: italic; }
+      #screens button.race { margin-top: 18px; padding: 10px 40px; font-size: 24px; font-style: italic; background: var(--orange); color: #fff; border-radius: 16px; }
+      #screens p { margin: 16px 0 0; padding: 6px 14px; background: rgba(29,43,83,.85); color: #fff; border-radius: 14px; font-size: 13px; font-weight: 500; }
+      #screens .count { position: absolute; top: 24%; left: 50%; transform: translateX(-50%) scale(var(--s)); font-size: 150px; font-style: italic; line-height: 1; color: var(--sun); text-shadow: 0 8px 0 var(--ink), 4px 0 var(--ink), -4px 0 var(--ink), 0 -4px var(--ink), 4px 4px var(--ink), -4px -4px var(--ink), 4px -4px var(--ink), -4px 4px var(--ink); }
       .no-webgl { max-width: 32rem; margin: 20vh auto 0; padding: 1.5rem; background: #fff; color: #1d2b53; border-radius: 12px; font-size: 1.1rem; line-height: 1.5; }
     </style>
   </head>
@@ -69,6 +91,7 @@
     <div id="game"></div>
     <div id="lines"></div>
     <div id="race" hidden></div>
+    <div id="screens"></div>
     <div id="hud" aria-live="off">
       <dl>
         <dt>Load</dt><dd data-hud="load">…</dd>
@@ -80,7 +103,7 @@
       <div class="lap" data-hud="lap-row"><span data-hud="lap">Lap 1 · 0:00.00</span></div>
       <div class="lap" data-hud="karts" hidden></div>
       <div class="lap" data-hud="drive" hidden></div>
-      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · N next kart · M kart speed<br />3 drive · Space drift · Shift boost · R back to road<br />H stats while driving · Enter race again<br />Z/X C/V camera · [ ] hills</div>
+      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · N next kart · M kart speed<br />3 race · Space drift · Shift boost · R back to road<br />H stats · Backspace menu<br />Z/X C/V camera · [ ] hills</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

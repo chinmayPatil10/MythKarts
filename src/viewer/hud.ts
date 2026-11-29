@@ -3,7 +3,7 @@ export type HudStats = {
   fps: number;
   drawCalls: number;
   triangles: number;
-  mode: 'tour' | 'fly' | 'karts' | 'drive';
+  mode: 'title' | 'tour' | 'fly' | 'karts' | 'drive';
   lapSec?: number;
   lap?: number;
 };
@@ -44,7 +44,7 @@ export class Hud {
     f.calls.textContent = String(s.drawCalls);
     f.calls.classList.toggle('over', s.drawCalls > 150);
     f.tris.textContent = s.triangles >= 1000 ? `${Math.round(s.triangles / 1000)}k` : String(s.triangles);
-    f.mode.textContent = { tour: 'Tour (1)', fly: 'Fly (2)', karts: 'Karts (K)', drive: 'Drive (3)' }[s.mode];
+    f.mode.textContent = { title: 'Title', tour: 'Tour (1)', fly: 'Fly (2)', karts: 'Karts (K)', drive: 'Drive (3)' }[s.mode];
     f.drive.hidden = s.mode !== 'drive';
     f.lapRow.hidden = s.mode !== 'tour';
     if (s.mode === 'tour' && s.lapSec !== undefined) f.lap.textContent = `Lap ${s.lap ?? 1} · ${formatLap(s.lapSec)}`;

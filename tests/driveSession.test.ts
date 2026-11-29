@@ -150,3 +150,18 @@ test('choosing a kart changes what the player drives, and bots take the others',
   d.choose('helios');
   expect(d.karts[0].name).toBe('Helios Chariot'); expect(new Set(d.karts.map((k) => k.name)).size).toBe(8);
 });
+test('during the countdown nobody moves; GO starts every clock', () => {
+  const d = createDrive(track, heights, water, { bots: 7 }), camera = new PerspectiveCamera(); d.enter(camera);
+  d.hold();
+  const before = d.karts.map((k) => [k.state.x, k.state.z]);
+  for (let i = 0; i < 180; i++) d.tick(1 / 60, gas, camera);
+  expect(d.karts.map((k) => [k.state.x, k.state.z])).toEqual(before); expect(d.race.started).toBe(false);
+  d.go(); expect(d.karts.every((k) => k.race.started)).toBe(true);
+  d.tick(1 / 60, gas, camera); expect(d.state.speed).toBeGreaterThan(0); expect(d.race.time).toBeGreaterThan(0);
+});
+test('a race with the bots lasts three to four minutes', () => {
+  const d = createDrive(track, heights, water, { bots: 7 }), camera = new PerspectiveCamera(); d.enter(camera); d.go();
+  for (let i = 0; i < 30 * 300 && !d.race.finished; i++) d.tick(1 / 30, autodrive(d), camera);
+  expect(d.race.finished).toBe(true); expect(d.race.time).toBeGreaterThan(165); expect(d.race.time).toBeLessThan(250);
+  expect(d.position).toBeGreaterThanOrEqual(1);
+}, 120_000);

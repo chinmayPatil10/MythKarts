@@ -5,7 +5,7 @@ import type { Ground } from './ground';
 import type { KartState } from './handling';
 import type { DriveInput } from './input';
 import type { Limits } from './limits';
-import { distanceAlong, startRace, stepRace, type Race } from './race';
+import { distanceAlong, startClock, startRace, stepRace, type Race } from './race';
 import { createDriveStep } from './step';
 import { STEP } from './time';
 
@@ -112,6 +112,8 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
       });
       return events;
     },
+    /** GO: every clock starts. */
+    go(): void { for (const k of field.karts) k.race = startClock(k.race); },
     /** Puts one kart back on the middle of the road where it is, stopped. */
     putBack(i: number): void {
       const k = field.karts[i];

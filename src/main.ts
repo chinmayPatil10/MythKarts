@@ -3,8 +3,11 @@ import { TOUR_SPEED } from './config';
 import { isBoosting } from './drive/drift';
 import { adjustSettings, createDriveKeys } from './drive/input';
 import { createDrive } from './drive/session';
+import { countLabel, flowKey, flowTick, initialFlow, type Command } from './game/flow';
+import { designById, ROSTER } from './karts/roster';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
 import { createBestLap } from './platform/bestLap';
+import { createKartChoice } from './platform/choice';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { alternatingCost, frameCost } from './viewer/frameCost';
@@ -12,6 +15,7 @@ import { Hud } from './viewer/hud';
 import { isPlainKey, panelShown, raceKey, viewKey } from './viewer/keys';
 import { createRaceHud } from './viewer/raceHud';
 import { hudScale, raceView } from './viewer/raceView';
+import { createScreens } from './viewer/screens';
 import { speedLineOpacity } from './viewer/speedLines';
 import { createViewMemory, type ViewMode } from './viewer/viewMemory';
 import { buildWorld } from './world/world';
@@ -53,34 +57,43 @@ function start(r: WebGLRenderer) {
   /** Laps of this race already offered as the best. */
   let lapsOffered = 0;
   let statsAsked = false;
+  const kartChoice = createKartChoice(() => window.localStorage);
+  let flow = initialFlow(ROSTER.indexOf(designById(kartChoice.get())));
+  const screens = createScreens(document.getElementById('screens')!, (code) => pressFlow(code));
 
-  let mode: ViewMode = 'tour';
+  let mode: ViewMode = 'title';
   let tourStart = performance.now();
   const viewBeforeKarts = createViewMemory();
   const lapSec = world.track.length / TOUR_SPEED;
 
   const resize = () => {
     resizeViewport(camera, r, window.innerWidth, window.innerHeight);
-    raceHud.scale(hudScale(window.innerWidth, window.innerHeight));
+    const scale = hudScale(window.innerWidth, window.innerHeight);
+    raceHud.scale(scale);
+    document.getElementById('screens')!.style.setProperty('--s', String(scale));
   };
   window.addEventListener('resize', resize);
   resize();
 
   fly.attach(r.domElement, () => mode === 'fly');
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Digit3' && mode !== 'drive' && isPlainKey(e)) startDriving();
+    // keys the game uses must not scroll or navigate the page
+    if (['Space', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Digit3' && mode !== 'drive' && isPlainKey(e)) {
+      if (flow.screen === 'title') pressFlow('Enter');
+      else startDriving();
+    }
     if (mode === 'drive') {
       // the Cmd key itself goes through, so that it can release the held keys
       const shortcut = !e.code.startsWith('Meta') && (e.metaKey || e.ctrlKey || e.altKey);
       if (!shortcut && driveKeys.down(e.code)) e.preventDefault();
       if (isPlainKey(e)) {
-        if (e.code === 'KeyR') drive.reset();
+        if (e.code === 'KeyR' && flow.screen !== 'countdown') drive.reset();
         drive.settings = adjustSettings(drive.settings, e.code);
+        pressFlow(e.code);
       }
-      const race = raceKey(e);
-      if (race === 'panel') statsAsked = !statsAsked;
-      if (race === 'again' && drive.raceAgain()) lapsOffered = 0;
-    }
+      if (raceKey(e) === 'panel') statsAsked = !statsAsked;
+    } else if (mode === 'title' && isPlainKey(e)) pressFlow(e.code);
     const view = viewKey(e);
     if (view && mode === 'drive') stopDriving();
     if (view === 'tour' && mode !== 'tour') { mode = 'tour'; tourStart = performance.now(); }
@@ -88,7 +101,7 @@ function start(r: WebGLRenderer) {
     if (view) showcase.setCount(0);
     if (e.code === 'KeyK' && isPlainKey(e)) cycleKarts();
     if (e.code === 'KeyM' && isPlainKey(e)) measureKarts();
-    if (e.code === 'KeyN' && isPlainKey(e)) showcase.next();
+    if (e.code === 'KeyN' && isPlainKey(e) && mode === 'karts') showcase.next();
   });
 
   window.addEventListener('keyup', (e) => driveKeys.up(e.code));
@@ -101,6 +114,29 @@ function start(r: WebGLRenderer) {
     raceHud.showNote();
   }
 
+  /** Passes a key to the game's screens and does what they ask. */
+  function pressFlow(code: string) {
+    const next = flowKey(flow, code, ROSTER.length);
+    if (next.flow.choice !== flow.choice) kartChoice.set(ROSTER[next.flow.choice].id);
+    flow = next.flow;
+    obey(next.command);
+  }
+
+  function obey(command: Command) {
+    if (command === 'restart') {
+      drive.choose(ROSTER[flow.choice].id);
+      drive.restart();
+      drive.hold();
+      lapsOffered = 0;
+      driveKeys.clear();
+      startDriving();
+    } else if (command === 'go') drive.go();
+    else if (command === 'menu') {
+      if (mode === 'drive') stopDriving();
+      mode = 'title';
+    }
+  }
+
   /** Hides the player's kart, releases its keys and puts the normal field of view back. */
   function stopDriving() {
     drive.leave();
@@ -111,7 +147,9 @@ function start(r: WebGLRenderer) {
 
   /** K: no karts → one → eight → none. */
   function cycleKarts() {
-    const next: ShowcaseCount = showcase.count === 0 ? 1 : showcase.count === 1 ? 8 : 0;
+    // the title's own kart does not count as a step of this view
+    const showing = mode === 'karts' ? showcase.count : 0;
+    const next: ShowcaseCount = showing === 0 ? 1 : showing === 1 ? 8 : 0;
     showcase.setCount(next);
     if (next) {
       if (mode !== 'karts') viewBeforeKarts.save(mode, camera, tourStart);
@@ -159,12 +197,20 @@ function start(r: WebGLRenderer) {
       const pose = tourPose(world.track, world.heights, elapsed);
       camera.position.copy(pose.position); camera.lookAt(pose.lookAt);
       target.copy(pose.lookAt);
+    } else if (mode === 'title') {
+      showcase.setCount(1);
+      showcase.show(flow.choice);
+      showcase.tick(dt, camera);
+      camera.getWorldDirection(target).multiplyScalar(10).add(camera.position);
     } else if (mode === 'drive') {
+      const turn = flowTick(flow, dt, drive.race.finished);
+      flow = turn.flow;
+      obey(turn.command);
       drive.tick(dt, driveKeys.read(), camera);
       hud.showDrive(drive.state.speed, drive.settings);
       for (const { laps } = drive.race; lapsOffered < laps.length; lapsOffered++)
         if (bestLap.offer(laps[lapsOffered])) raceHud.pulseBest();
-      raceHud.update(raceView(drive.race, drive.state, bestLap.get()));
+      raceHud.update(raceView(drive.race, drive.state, bestLap.get(), drive.karts));
       target.copy(drive.group.position);
     } else if (mode === 'karts') {
       showcase.tick(dt, camera);
@@ -175,6 +221,9 @@ function start(r: WebGLRenderer) {
       target.y = world.heights.heightAt(target.x, target.z);
     }
     raceHud.show(mode === 'drive');
+    const chosen = ROSTER[flow.choice];
+    screens.title(mode === 'title' ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length } : null);
+    screens.count(mode === 'drive' ? countLabel(flow) : null);
     hud.place(panelShown(mode, statsAsked), mode === 'drive');
     speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, isBoosting(drive.state)) : 0);
     world.tiles.update(camera.position);
