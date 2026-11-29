@@ -25,11 +25,32 @@ test('the grid: four rows behind the line, the player last on the left', () => {
   for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++)
     expect(Math.hypot(f.karts[i].state.x - f.karts[j].state.x, f.karts[i].state.z - f.karts[j].state.z)).toBeGreaterThan(5);
 });
-test('bots ease off when ahead and push when behind, within 10 %', () => {
-  expect(botPace(0, 1)).toBeCloseTo(1.05, 9);
-  expect(botPace(150, 1)).toBeCloseTo(0.945, 9); expect(botPace(900, 1)).toBeCloseTo(0.945, 9);
-  expect(botPace(-150, 1)).toBeCloseTo(1.155, 9); expect(botPace(0, 0.95)).toBeCloseTo(0.9975, 9);
+test('bots ease off by up to 8 % when ahead and push by up to 3 % when behind', () => {
+  expect(botPace(0, 0.9)).toBeCloseTo(0.9, 9);
+  expect(botPace(150, 1)).toBeCloseTo(0.92, 9); expect(botPace(900, 1)).toBeCloseTo(0.92, 9);
+  expect(botPace(-150, 1)).toBeCloseTo(1.03, 9); expect(botPace(-900, 0.9)).toBeCloseTo(0.927, 9);
 });
+/** The player's finishing place when they never boost and hold at most `limit` m/s. */
+const placeHolding = (limit: number) => {
+  const f = field(7); f.go();
+  for (let k = 0; k < 120 * 320 && !f.karts.every((x) => x.race.finished); k++) {
+    const me = f.karts[0], keys = botInput(track, me.state, me.index, 0);
+    f.step({ ...keys, throttle: keys.throttle && me.state.speed < limit }, 1);
+  }
+  return standings(f.karts).indexOf(0) + 1;
+};
+test('moderate difficulty: a clean driver reaches the front, an average one the middle, a slow one the back', () => {
+  expect(placeHolding(45.5)).toBeLessThanOrEqual(3);
+  const average = placeHolding(42);
+  expect(average).toBeGreaterThanOrEqual(3); expect(average).toBeLessThanOrEqual(6);
+  expect(placeHolding(39)).toBeGreaterThanOrEqual(6);
+}, 200_000);
+test('the bots are spread out, with some clearly slower', () => {
+  const f = field(7); f.go();
+  for (let k = 0; k < 120 * 320 && !f.karts.slice(1).every((x) => x.race.finished); k++) f.step(idle, 1);
+  const times = f.karts.slice(1).map((x) => x.race.time);
+  expect(Math.max(...times) - Math.min(...times)).toBeGreaterThan(8);
+}, 200_000);
 test('a bot steers toward its lane and lifts off for a sharp turn at speed', () => {
   const k = field(1).karts[1];
   const straight = botInput(track, k.state, k.index, track.lateral(k.state.x, k.state.z, k.index));

@@ -16,8 +16,8 @@ Status: decided by Claude in the M1 run (see `m1-decisions.md`).
 | Field | The player and 7 bots, each in a different kart |
 | Grid | Four rows of two behind the line, 5, 12, 19 and 26 m back, 3.5 m either side. The player is in the last row on the left, as before |
 | Steering | Toward a point ahead in the bot's lane; the lane moves to pass a kart close in front |
-| Speed | Top speed × 1.05 (the tuned bot speed) × a skill of 0.95 to 1.00 each |
-| Keeping it close | Up to 10 % slower when 150 m or more ahead of the player, 10 % faster when as far behind |
+| Speed | Each bot's own top speed, 86 % to 98 % of the player's; faster ones start further up (eased after the owner found the first bots, at 1.05, too hard) |
+| Keeping it close | Up to 8 % slower when 150 m or more ahead of the player, up to 3 % faster when as far behind |
 | Corners | Off the gas when the turn needed is sharp and the bot is fast |
 | Stuck or facing backwards for 2 s | Put back on the road in its lane |
 | After finishing | Bots slow to 70 % and keep driving |

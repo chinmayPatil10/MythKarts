@@ -11,10 +11,10 @@ import { STEP } from './time';
 
 /** Grid places as [metres behind the line, metres left of centre]. The player takes the first. */
 const GRID: [number, number][] = [[26, 3.5], [26, -3.5], [19, 3.5], [19, -3.5], [12, 3.5], [12, -3.5], [5, 3.5], [5, -3.5]];
-/** For each bot: how fast it is, and the lane it likes. */
+/** For each bot: its top speed as a share of the player's, and the lane it likes. Faster ones start further up. */
 const BOTS: { skill: number; lane: number }[] = [
-  { skill: 0.975, lane: -3 }, { skill: 0.95, lane: 3 }, { skill: 0.96, lane: -5 }, { skill: 0.965, lane: 5 },
-  { skill: 0.98, lane: -1 }, { skill: 0.99, lane: 1 }, { skill: 1, lane: 0 },
+  { skill: 0.88, lane: -3 }, { skill: 0.86, lane: 3 }, { skill: 0.9, lane: -5 }, { skill: 0.92, lane: 5 },
+  { skill: 0.94, lane: -1 }, { skill: 0.96, lane: 1 }, { skill: 0.98, lane: 0 },
 ];
 /** A kart this close in front and this nearly in line is passed, this far to its side. */
 const SEE_AHEAD = 14, IN_LINE = 3.2, PASS_BY = 3.8, WIDEST_LANE = 6.5, LANE_RATE = 4;

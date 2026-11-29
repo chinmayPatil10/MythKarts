@@ -2,17 +2,19 @@ import type { TrackModel } from '../track/trackModel';
 import type { KartState } from './handling';
 import type { DriveInput } from './input';
 
-/** The owner's tuned bot speed, as a share of top speed. */
-export const BOT_SPEED = 1.05;
-/** How far a bot's speed bends to keep the race close, and the lead or gap at which it bends fully. */
-const CATCH_UP = 0.1, FULL_GAP = 150;
+/** A bot ahead of the player eases off by up to this share, and one behind pushes by up to this much. */
+const EASE_OFF = 0.08, PUSH = 0.03;
+/** The lead or gap at which it bends fully (m). */
+const FULL_GAP = 150;
 /** A turn sharper than this (radians), taken faster than this, is taken off the gas. */
 const SHARP = 0.45, SHARP_SPEED = 28;
 const LOOK = 12, LOOK_PER_SPEED = 0.3, DEAD_ZONE = 0.03;
 
-/** The top-speed factor for a bot `gap` metres ahead of the player (negative = behind). */
-export const botPace = (gap: number, skill: number): number =>
-  BOT_SPEED * skill * (1 - CATCH_UP * Math.min(1, Math.max(-1, gap / FULL_GAP)));
+/** The top-speed factor for a bot of this `skill`, `gap` metres ahead of the player (negative = behind). */
+export function botPace(gap: number, skill: number): number {
+  const bend = Math.min(1, Math.abs(gap) / FULL_GAP);
+  return skill * (gap > 0 ? 1 - EASE_OFF * bend : 1 + PUSH * bend);
+}
 
 /** The keys a bot holds: steer for a point ahead, `lane` metres left of the centre. */
 export function botInput(track: TrackModel, state: KartState, index: number, lane: number): DriveInput {

@@ -57,3 +57,7 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 
 - Frame rate on the test machine.
 - How the driving, bots and screens feel when played by hand.
+
+## After the owner's first test
+
+18. Bots are eased to moderate difficulty: their own speeds from 86 % to 98 % of yours (was about 100 % to 105 %), less catch-up. In simulation a clean driver who never boosts finishes about 2nd, an average one about 4th, a slow one about 7th. This replaces decision 7.
