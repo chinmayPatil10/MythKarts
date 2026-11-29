@@ -22,3 +22,7 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 10. The page opens on a title screen where you pick one of the twelve karts with the arrow keys.
 11. The race clock now starts at GO, not at the start line, so that finishing order and times agree. This changes the rule from #7.
 12. `Backspace` returns to the title. The developer views stay on `1`, `2` and `K`.
+
+## #10 Terrain look
+
+13. The "Rich Toybox" preview is used, with calmer cliffs and thinner haze than you saw, as the issue asked.
