@@ -71,7 +71,8 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
       const gap = (other.race.at - me.race.at + track.length) % track.length;
       if (j === i || gap <= 0 || gap >= nearest) return;
       const theirs = track.lateral(other.state.x, other.state.z, other.index);
-      if (Math.abs(theirs - mine) >= IN_LINE) return;
+      // in the way of where the bot is, or of the lane it would go back to
+      if (Math.abs(theirs - mine) >= IN_LINE && Math.abs(theirs - BOTS[i - 1].lane) >= IN_LINE) return;
       nearest = gap;
       target = theirs + (theirs > 0 ? -PASS_BY : PASS_BY);
     });
