@@ -30,3 +30,8 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 ## #11 Scenery
 
 14. Road cuts are made gentler and the lake shore more irregular (the two things the issue left to decide).
+
+## #12 Performance and loading
+
+15. The game lowers resolution, then shadows, when frames get slow, and raises them again when there is room. There is no settings menu.
+16. The 30 FPS goal is not confirmed: it needs your test on this Mac.
