@@ -42,3 +42,7 @@ test('the world applies shadow quality', () => {
   world.setShadows(0, false); expect(sun.castShadow).toBe(false);
   world.setShadows(2048, true); expect([sun.castShadow, sun.shadow.mapSize.x, trees.castShadow]).toEqual([true, 2048, true]);
 });
+test('a very slow machine still steps down', () => {
+  const q = createQuality();
+  expect(feed(q, 400, 12).length).toBeGreaterThan(1);
+});

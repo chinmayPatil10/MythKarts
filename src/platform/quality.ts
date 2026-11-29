@@ -8,7 +8,9 @@ export const QUALITY = [
   { ratio: 0.65, shadows: 0, trees: false },
 ] as const;
 
-const WARM_UP = 3000, WINDOW = 2000, STALL = 250;
+const WARM_UP = 3000, WINDOW = 2000;
+/** A frame this long is a stall or a hidden tab, not the machine's pace. */
+const STALL = 1000;
 /** Average frame times (ms) that call for a step down, and that allow a step up. */
 const TOO_SLOW = 31, ROOM = 18;
 const STEADY = 10_000, RETRY_AFTER = 60_000;
@@ -23,7 +25,7 @@ export function createQuality() {
     step: () => step,
     /** Takes one frame's length; the new step when it changes, otherwise null. */
     frame(ms: number): number | null {
-      if (ms > STALL) return null;
+      if (ms >= STALL) return null;
       clock += ms;
       if (clock <= WARM_UP) return null;
       sum += ms; frames++;

@@ -23,7 +23,7 @@ Status: decided by Claude in the M1 run (see `m1-decisions.md`).
 
 ## Rules
 
-- The frame time is averaged over 2 seconds. The first 3 seconds and any frame over 250 ms are ignored.
+- The frame time is averaged over 2 seconds. The first 3 seconds and any frame of 1 s or more are ignored (raised after code review, so very slow machines still adapt).
 - Slower than 31 ms (under about 32 FPS): one step down.
 - 18 ms or faster for 10 seconds: one step up. A step that has just proved too slow is not tried again for 60 seconds.
 - The stats panel shows the step.
