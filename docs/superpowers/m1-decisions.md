@@ -26,3 +26,7 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 ## #10 Terrain look
 
 13. The "Rich Toybox" preview is used, with calmer cliffs and thinner haze than you saw, as the issue asked.
+
+## #11 Scenery
+
+14. Road cuts are made gentler and the lake shore more irregular (the two things the issue left to decide).
