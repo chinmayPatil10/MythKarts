@@ -16,3 +16,9 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 7. Bots drive at the tuned 1.05 speed, spread by skill, and slow or speed up by up to 10 % depending on how far ahead of or behind you they are. This is the main setting to judge by playing.
 8. Bots use boost pads but do not drift or store boost.
 9. All karts bump with one shared shape, whatever they look like.
+
+## #9 Race flow
+
+10. The page opens on a title screen where you pick one of the twelve karts with the arrow keys.
+11. The race clock now starts at GO, not at the start line, so that finishing order and times agree. This changes the rule from #7.
+12. `Backspace` returns to the title. The developer views stay on `1`, `2` and `K`.
