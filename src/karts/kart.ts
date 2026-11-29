@@ -15,6 +15,8 @@ const STRIDE_RATE = 0.45, FULL_STRIDE_AT = 4, BOB = 0.07, BOB_RATE = 2.4;
 export type Kart = {
   /** Contains meshes named 'body', 'wheel', 'outline' (child of each of those) and 'shadow'; maybe 'glow', 'glass' and 'pool'. */
   group: Group;
+  /** Releases the graphics data that belongs to this kart alone. */
+  dispose(): void;
   /** Where the legs are in their stride, and how fully they swing (0 to 1). */
   gait(): { phase: number; amount: number };
   setDetail(close: boolean): void;
@@ -121,8 +123,10 @@ export function createKart(build: KartBuilder): Kart {
   // a floating craft's body bobs inside its own group
   const frame = start.hover === undefined ? group : new Group();
   if (frame !== group) group.add(frame);
+  const own: { dispose(): void }[] = [];
+  const mine = <T extends { dispose(): void }>(thing: T): T => { own.push(thing); return thing; };
   const body = legs
-    ? outlined(frame, start.body, 'body', patched(paintwork(), false, legs), patched(rimPaint(), true, legs))
+    ? outlined(frame, start.body, 'body', mine(patched(paintwork(), false, legs)), mine(patched(rimPaint(), true, legs)))
     : outlined(frame, start.body, 'body');
   const extra = (geometry: BufferGeometry | undefined, name: string, material: Material) => {
     if (!geometry) return null;
@@ -132,7 +136,7 @@ export function createKart(build: KartBuilder): Kart {
   };
   const glow = extra(start.glow, 'glow', glowing), glass = extra(start.glass, 'glass', glassy);
   if (start.hover !== undefined) {
-    const pool = new Mesh(paint(poolShape.clone(), start.hover), shine);
+    const pool = new Mesh(mine(paint(poolShape.clone(), start.hover)), shine);
     pool.name = 'pool'; group.add(pool);
   }
   let clock = order * 0.9;
@@ -163,6 +167,7 @@ export function createKart(build: KartBuilder): Kart {
       if (glass && parts.glass) glass.geometry = parts.glass;
       wheels.forEach((w, i) => wear(w.mesh, parts.wheels[i].geometry));
     },
+    dispose: () => own.forEach((thing) => thing.dispose()),
     gait: () => ({ phase: legs?.uPhase.value ?? 0, amount: legs?.uAmount.value ?? 0 }),
     update(dt, speed, steer) {
       if (legs) {

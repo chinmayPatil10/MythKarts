@@ -28,6 +28,8 @@ export type World = {
   buildMs: number;
   /** Moves the shadow-casting sun so its shadow box covers `target`. */
   followSun(target: Vector3): void;
+  /** Shadow map size (0 turns shadows off), and whether trees cast them. */
+  setShadows(size: number, trees: boolean): void;
   /** Per-frame animation: water and clouds. */
   tick(dt: number): void;
 };
@@ -69,6 +71,15 @@ export function buildWorld(scene: Scene): World {
     followSun(target) {
       sun.target.position.copy(target);
       sun.position.copy(target).add(SUN_OFFSET);
+    },
+    setShadows(size, trees) {
+      sun.castShadow = size > 0;
+      if (size > 0 && sun.shadow.mapSize.x !== size) {
+        sun.shadow.mapSize.set(size, size);
+        sun.shadow.map?.dispose();
+        sun.shadow.map = null; // made again at the new size
+      }
+      scene.traverse((o) => { if (o.name.startsWith('tree-')) o.castShadow = trees; });
     },
     tick: (dt) => { shared.uTime.value += dt; },
   };

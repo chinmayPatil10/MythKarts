@@ -19,7 +19,7 @@ export class Hud {
   private readonly root: HTMLElement;
   constructor(root: HTMLElement) {
     const get = (id: string) => root.querySelector<HTMLElement>(`[data-hud="${id}"]`)!;
-    this.fields = { load: get('load'), fps: get('fps'), calls: get('calls'), tris: get('tris'), mode: get('mode'), lap: get('lap'), lapRow: get('lap-row'), karts: get('karts'), drive: get('drive') };
+    this.fields = { load: get('load'), fps: get('fps'), calls: get('calls'), tris: get('tris'), mode: get('mode'), lap: get('lap'), lapRow: get('lap-row'), karts: get('karts'), drive: get('drive'), quality: get('quality') };
     this.root = root;
   }
   /** Shows how much longer a frame takes with eight karts than with none. */
@@ -27,6 +27,10 @@ export class Hud {
     this.fields.karts.textContent = `Karts: ${ms < 0 ? '' : '+'}${ms.toFixed(1)} ms`;
     this.fields.karts.hidden = false;
     this.fields.karts.classList.toggle('over', ms > 3);
+  }
+  /** The picture quality step in use. */
+  showQuality(step: number, q: { ratio: number; shadows: number }): void {
+    this.fields.quality.textContent = `${step} · ${q.ratio}× · shadows ${q.shadows || 'off'}`;
   }
   /** Hidden or not; while driving it sits below the lap card. */
   place(shown: boolean, driving: boolean): void {

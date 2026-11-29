@@ -165,3 +165,12 @@ test('a race with the bots lasts three to four minutes', () => {
   expect(d.race.finished).toBe(true); expect(d.race.time).toBeGreaterThan(165); expect(d.race.time).toBeLessThan(250);
   expect(d.position).toBeGreaterThanOrEqual(1);
 }, 120_000);
+test('a new race with the same kart keeps the same karts; changing kart releases the old ones', () => {
+  const d = createDrive(track, heights, water, { bots: 7 });
+  const before = d.others.children[0], mine = d.group.children[0];
+  d.choose('bolt'); expect(d.others.children[0]).toBe(before); expect(d.group.children[0]).toBe(mine);
+  let released = 0;
+  d.others.traverse((o) => { const mesh = o as unknown as { name: string; geometry?: { addEventListener(t: string, f: () => void): void } };
+    if (mesh.name === 'pool') mesh.geometry!.addEventListener('dispose', () => released++); });
+  d.choose('helios'); expect(d.others.children[0]).not.toBe(before); expect(released).toBeGreaterThan(0);
+});

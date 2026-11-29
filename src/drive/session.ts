@@ -30,6 +30,8 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
   let views: KartView[] = [];
   /** Gives the player this kart and the bots the others. */
   const dress = (mine: KartDesign) => {
+    if (views[0]?.design === mine) return;
+    for (const view of views) view.kart.dispose();
     const rest = BOT_ORDER.map((i) => ROSTER[i]).filter((d) => d !== mine);
     group.clear(); others.clear();
     // the player's kart is drawn in `group`, which the camera follows

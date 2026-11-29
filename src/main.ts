@@ -9,6 +9,7 @@ import { createShowcase, type ShowcaseCount } from './karts/showcase';
 import { createBestLap } from './platform/bestLap';
 import { createKartChoice } from './platform/choice';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
+import { createQuality, QUALITY } from './platform/quality';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
 import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
@@ -33,6 +34,7 @@ else document.getElementById('hud')?.remove();
 
 function start(r: WebGLRenderer) {
   r.setPixelRatio(pickPixelRatio(window.devicePixelRatio));
+  const quality = createQuality();
   r.outputColorSpace = SRGBColorSpace;
   r.shadowMap.enabled = true;
   r.shadowMap.type = PCFSoftShadowMap;
@@ -74,6 +76,17 @@ function start(r: WebGLRenderer) {
   };
   window.addEventListener('resize', resize);
   resize();
+
+  /** Applies a quality step to the resolution and shadows. */
+  function applyQuality(step: number) {
+    const q = QUALITY[step];
+    // below 1 the picture is drawn smaller than the screen, whatever the screen
+    r.setPixelRatio(Math.min(pickPixelRatio(window.devicePixelRatio), q.ratio));
+    world.setShadows(q.shadows, q.trees);
+    hud.showQuality(step, q);
+    resize();
+  }
+  applyQuality(quality.step());
 
   fly.attach(r.domElement, () => mode === 'fly');
   window.addEventListener('keydown', (e) => {
@@ -190,7 +203,10 @@ function start(r: WebGLRenderer) {
 
   const frame = (now: number) => {
     requestAnimationFrame(frame);
-    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    const elapsedMs = now - last;
+    const dt = Math.min(elapsedMs / 1000, 0.1); last = now;
+    const step = quality.frame(elapsedMs);
+    if (step !== null) applyQuality(step);
     let elapsed = 0;
     if (mode === 'tour') {
       elapsed = (now - tourStart) / 1000;
