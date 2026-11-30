@@ -83,3 +83,9 @@ test('cues follow what changes between frames', () => {
   expect(cuesFor({ ...still, power: 'bolt' }, { ...still, hits: 1, finished: true })).toEqual(['use', 'bump', 'finish']);
   expect(cuesFor(still, { ...still, screen: 'title:1' })).toEqual(['click']);
 });
+test('a hidden tab goes quiet at once, and comes back', () => {
+  const a = fakeAudio(); let suspended = 0, resumed = 0;
+  a.raw.suspend = async () => { suspended++; }; a.raw.resume = async () => { resumed++; };
+  const s = createSound(a.make, memory()); s.hide(true); expect(suspended).toBe(0);
+  s.unlock(); s.hide(true); expect(suspended).toBe(1); s.hide(false); expect(resumed).toBe(2);
+});

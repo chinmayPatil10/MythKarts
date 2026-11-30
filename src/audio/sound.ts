@@ -77,6 +77,10 @@ export function createSound(make: () => AudioContext, memory: { get(): string | 
       }
       void nodes?.context.resume();
     },
+    /** Silence while the page is hidden: nobody wants an engine from a background tab. */
+    hide(hidden: boolean): void {
+      void (hidden ? nodes?.context.suspend() : nodes?.context.resume());
+    },
     /** Mutes or unmutes; returns the new choice. */
     toggle(): boolean {
       muted = !muted;

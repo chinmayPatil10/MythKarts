@@ -105,6 +105,7 @@ function start(r: WebGLRenderer) {
   showMute();
   muteButton.addEventListener('click', () => { sound.unlock(); sound.toggle(); showMute(); muteButton.blur(); });
   window.addEventListener('pointerdown', () => sound.unlock());
+  document.addEventListener('visibilitychange', () => sound.hide(document.hidden));
   /** What the last frame sounded from. */
   let heard: Moment = { count: null, power: undefined, hits: 0, finished: false, screen: '' };
 
