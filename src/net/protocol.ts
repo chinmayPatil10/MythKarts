@@ -1,0 +1,45 @@
+import type { DriveInput } from '../drive/input';
+import { designById } from '../karts/roster';
+
+/** What players say to the server. Everything from a player is untrusted. */
+export type ClientMessage =
+  | { type: 'join'; name: string; kart: string }
+  | { type: 'input'; seq: number; keys: number[] }
+  | { type: 'start' };
+
+export const MAX_MESSAGE = 4096;
+/** The most steps of keys in one message, and the longest name. */
+const MAX_KEYS = 120, MAX_NAME = 16, KEY_BITS = 128;
+/** The bit that asks to be put back on the road. */
+export const RESET = 64;
+
+const THROTTLE = 1, BRAKE = 2, LEFT = 4, RIGHT = 8, DRIFT = 16, BOOST = 32;
+
+/** The keys held for one step, as one number. */
+export const inputToKeys = (i: DriveInput): number =>
+  (i.throttle ? THROTTLE : 0) | (i.brake ? BRAKE : 0) | (i.steer > 0 ? LEFT : 0) | (i.steer < 0 ? RIGHT : 0) | (i.drift ? DRIFT : 0) | (i.boost ? BOOST : 0);
+
+export const keysToInput = (k: number): DriveInput => ({
+  throttle: !!(k & THROTTLE), brake: !!(k & BRAKE),
+  steer: ((k & LEFT ? 1 : 0) - (k & RIGHT ? 1 : 0)) as DriveInput['steer'], drift: !!(k & DRIFT), boost: !!(k & BOOST),
+});
+
+/** A name safe to show: printable, short, never empty. */
+export const tidyName = (name: string): string =>
+  name.replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim() || 'Racer';
+
+const whole = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+
+/** The message in `text`, or null if it is not one the server accepts. */
+export function parseClientMessage(text: string): ClientMessage | null {
+  if (text.length > MAX_MESSAGE) return null;
+  let m: Record<string, unknown>;
+  try { m = JSON.parse(text); } catch { return null; }
+  if (!m || typeof m !== 'object') return null;
+  if (m.type === 'start') return { type: 'start' };
+  if (m.type === 'join' && typeof m.name === 'string' && typeof m.kart === 'string')
+    return { type: 'join', name: tidyName(m.name), kart: designById(m.kart).id };
+  if (m.type === 'input' && whole(m.seq, Number.MAX_SAFE_INTEGER) && Array.isArray(m.keys) && m.keys.length <= MAX_KEYS && m.keys.every((k) => whole(k, KEY_BITS - 1)))
+    return { type: 'input', seq: m.seq, keys: m.keys as number[] };
+  return null;
+}

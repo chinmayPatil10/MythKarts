@@ -46,8 +46,11 @@ export function standings(karts: { race: Pick<Race, 'progress' | 'finished' | 't
   });
 }
 
-/** All the karts of a race: the player (number 0) and the bots, stepped together. */
-export function createField(track: TrackModel, ground: Ground, limits: Limits, bots: number) {
+/**
+ * All the karts of a race, stepped together: first the `humans` driven by keys (one, offline),
+ * then the bots. The humans take the back of the grid.
+ */
+export function createField(track: TrackModel, ground: Ground, limits: Limits, bots: number, humans = 1) {
   const drive = createDriveStep(track, ground, limits), spacing = track.length / track.samples.length;
   const beside = (index: number, lane: number): KartState => {
     const s = track.samples[index];
@@ -59,20 +62,22 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
     const race = startRace(distanceAlong(track, state.x, state.z, index), track.length);
     return { state, previous: state, index, touching: false, race, lane: lateral, stuck: 0 };
   };
-  const grid = () => Array.from({ length: bots + 1 }, (_, i) => onGrid(i));
+  const grid = () => Array.from({ length: humans + bots }, (_, i) => onGrid(i));
+  /** The skill and lane of the bot driving kart `i`, a human's too once they have left. */
+  const botFor = (i: number) => BOTS[(i < humans ? i : i - humans) % BOTS.length];
   let returns = 0;
 
   /** Moves a bot's lane toward its own, or round the kart just ahead. */
   const steerRound = (karts: Racer[], i: number) => {
     const me = karts[i], mine = track.lateral(me.state.x, me.state.z, me.index);
-    let target = BOTS[i - 1].lane, nearest = SEE_AHEAD;
+    let target = botFor(i).lane, nearest = SEE_AHEAD;
     karts.forEach((other, j) => {
       // distance ahead on the road, so that karts a lap apart are seen too
       const gap = (other.race.at - me.race.at + track.length) % track.length;
       if (j === i || gap <= 0 || gap >= nearest) return;
       const theirs = track.lateral(other.state.x, other.state.z, other.index);
       // in the way of where the bot is, or of the lane it would go back to
-      if (Math.abs(theirs - mine) >= IN_LINE && Math.abs(theirs - BOTS[i - 1].lane) >= IN_LINE) return;
+      if (Math.abs(theirs - mine) >= IN_LINE && Math.abs(theirs - botFor(i).lane) >= IN_LINE) return;
       nearest = gap;
       target = theirs + (theirs > 0 ? -PASS_BY : PASS_BY);
     });
@@ -85,11 +90,16 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
     /** Times any kart has been put back on the road without asking. */
     returns: () => returns,
     /** One fixed step of every kart: driving, bumping, then the race. */
-    step(input: DriveInput, hill: number): KartEvent[] {
+    step(input: DriveInput | (DriveInput | null)[], hill: number): KartEvent[] {
       const karts = field.karts, events: KartEvent[] = [];
+      const held = Array.isArray(input) ? input : [input];
+      const person = (i: number) => i < humans && !!held[i];
+      // bots measure their lead or gap against the leading person
+      const lead = Math.max(...karts.filter((_, i) => person(i)).map((k) => k.race.progress), -Infinity);
       karts.forEach((k, i) => {
-        const keys = i ? botInput(track, k.state, k.index, k.lane) : input;
-        const pace = !i ? 1 : k.race.finished ? FINISHED_PACE : botPace(k.race.progress - karts[0].race.progress, BOTS[i - 1].skill);
+        const keys = person(i) ? held[i]! : botInput(track, k.state, k.index, k.lane);
+        const gap = Number.isFinite(lead) ? k.race.progress - lead : 0;
+        const pace = person(i) ? 1 : k.race.finished ? FINISHED_PACE : botPace(gap, botFor(i).skill);
         const next = drive(k, keys, hill, pace);
         k.previous = next.returned ? next.state : k.state;
         k.state = next.state; k.index = next.index; k.touching = next.touching;
@@ -99,7 +109,7 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
       resolveBumps(karts.map((k) => k.state)).forEach((state, i) => { karts[i].state = state; });
       karts.forEach((k, i) => {
         k.race = stepRace(k.race, distanceAlong(track, k.state.x, k.state.z, k.index), track.length);
-        if (!i) return;
+        if (person(i)) return;
         steerRound(karts, i);
         const forward = Math.atan2(track.samples[k.index].tangent.x, track.samples[k.index].tangent.z);
         const turned = Math.abs(Math.atan2(Math.sin(k.state.heading - forward), Math.cos(k.state.heading - forward)));

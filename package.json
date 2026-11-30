@@ -7,13 +7,16 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "server": "vite build --ssr server/main.ts --outDir dist-server && node dist-server/main.js",
     "test": "vitest run"
   },
   "dependencies": {
-    "three": "0.170.0"
+    "three": "0.170.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/three": "0.170.0",
+    "@types/ws": "^8.18.2",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
