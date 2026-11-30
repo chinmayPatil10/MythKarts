@@ -75,3 +75,10 @@ test('R is carried to the server', () => {
   s.online.putBack(0); s.run(30, { ...gas, throttle: false });
   expect(Math.abs(s.room.field()!.karts[1].state.speed)).toBeLessThan(1); expect(Math.abs(s.online.karts[0].state.speed)).toBeLessThan(1);
 });
+test('someone who joins between races does not take over another kart', () => {
+  const room = createRoom(world), a = room.join('A', 'bolt')!;
+  room.start(a);
+  const late = createOnlineField(world, 99);
+  late.apply(structuredClone(room.snapshot()));
+  expect(late.karts.length).toBe(0); expect(late.phase()).toBe('lobby');
+});

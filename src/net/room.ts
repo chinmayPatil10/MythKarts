@@ -63,6 +63,8 @@ export function createRoom(world: RaceWorld, options: { bots?: boolean } = {}) {
       if (at < 0) return;
       players.splice(at, 1);
       seats = seats.map((p) => (p?.id === id ? null : p));
+      // nobody left to race for
+      if (!players.length) { field = null; seats = []; cast = []; phase = 'lobby'; }
     },
     /** Starts a race, if the host asks and none is running. */
     start(id: number): boolean {

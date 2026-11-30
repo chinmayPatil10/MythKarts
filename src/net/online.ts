@@ -92,6 +92,8 @@ export function createOnlineField(world: RaceWorld, id: number) {
     },
     /** Takes the server's word. */
     apply(snap: Snapshot): void {
+      // a race this player is not part of is none of their business
+      if (!snap.cast.some((c) => c.id === id)) return;
       const fresh = !field.karts.length || (snap.phase === 'countdown' && phase !== 'countdown');
       phase = snap.phase; count = snap.count;
       if (!snap.karts.length) return;

@@ -64,3 +64,9 @@ test('the server decides the finishing order and ends the race, and the host can
   expect([...snap.order].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   expect(room.start(a)).toBe(true); expect(room.snapshot().phase).toBe('countdown'); expect(room.snapshot().karts[0].race.laps).toEqual([]);
 }, 120_000);
+test('a room everyone has left goes back to waiting, so new players can join', () => {
+  const room = createRoom(world), a = room.join('A', 'bolt')!;
+  room.start(a); run(room, 4); room.leave(a);
+  expect([room.lobby().phase, room.field()]).toEqual(['lobby', null]);
+  expect(room.join('B', 'pod')).not.toBeNull();
+});
