@@ -62,3 +62,41 @@ From 2026-11-28 the owner asked for the remaining M1 issues to be finished in or
 
 18. Bots are eased to moderate difficulty: their own speeds from 86 % to 98 % of yours (was about 100 % to 105 %), less catch-up. In simulation a clean driver who never boosts finishes about 2nd, an average one about 4th, a slow one about 7th. This replaces decision 7.
 19. Drift sparks are now glowing streaks with white-hot centres instead of small blocks.
+
+## The rest of the tickets (2026-11-30)
+
+The owner asked for all remaining tickets, kept local. They chose the small `ws` library for the server. Each ticket has a design in `docs/superpowers/specs/` dated 2026-11-30, with the full rules and numbers.
+
+20. Terrain polish: crisper ground colours, warmer light, and grass, flowers and bushes by the road. No photo textures or film-style effects.
+21. #14 Race server: the server runs the driving rules and is the referee; browsers send only held keys. Up to 8 per race, bots fill the rest.
+22. #15 Lobbies: quick play and private codes, held in server memory (no database). Rooms and scores end when the server restarts.
+23. #16 Garage: parts are mixed from the twelve karts and trade stats by a few percent. Coins and parts are saved in the browser, with a save code to move them. No accounts.
+24. #25 and #17 Powers and teams: five mythology powers from item boxes (`E`), and Gods against Titans. The other powers on the idea list are not built.
+25. #18 Sound: all sounds and music are synthesised in the browser. `M` mutes; the kart speed test moved to `P`.
+26. #19 Office: the boss key is `B` or backtick (not `Esc`), the break reminder is off by default, and touch screens get on-screen buttons.
+27. #20 Portals: separate CrazyGames and Poki builds, with ads only between races or by choice. "Myth Karts" stays the working name. What only you can do is in `docs/launch.md`.
+28. The tickets stay open on GitHub, and nothing is pushed or merged, until you have tested.
+
+### Review findings left open (all minor)
+
+| Area | Finding |
+|---|---|
+| Terrain | Grass and flowers add drawing work until quality drops to step 3 |
+| Sparks | May blend in the wrong order next to water or tree tops |
+| Server | A screen faster than 200 frames a second would be disconnected; private codes could be guessed by trying many; a browser can use parts it has not bought |
+| Online | Your kart may jitter in bumps; a stalled connection keeps growing the replay; the finish card offers "race again" to non-hosts and is missing for unfinished players; `Space` does not press a focused button |
+| Garage | Stays open under developer views; some borrowed parts may overlap the body; best laps from different builds are compared |
+| Powers | May make offline races harder than the moderate setting; your shield bubble may hide the road; the team result can change after you finish |
+| Sound | Starts on at the first key press; a blocked start is not retried; muted games still do sound work |
+| Office and touch | No touch buttons for return-to-road or leaving; boss key ignored while typing; buttons may wrap on narrow phones |
+| Portals | An ad that never answers would freeze the game; a failed rewarded ad removes the offer; fonts still load from Google |
+
+### Not verified
+
+- Frame rate on the test machine, with the new meadow, items and sound.
+- How driving, powers, sound (never heard) and screens feel by hand.
+- Item and power effects by eye beyond a few screenshots.
+- Touch controls on a real device.
+- Online play between separate machines (checked with one browser and a local server).
+- Ad calls against the real portal scripts.
+- The security notice npm printed when `ws` was added has not been looked into.
