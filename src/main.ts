@@ -1,4 +1,7 @@
 import { cuesFor, type Moment } from './audio/cues';
+import { createBreakReminder } from './game/breakReminder';
+import { createBossScreen, isBossKey } from './viewer/bossScreen';
+import { createTouchControls } from './viewer/touch';
 import { createSound } from './audio/sound';
 import { PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { TOUR_SPEED } from './config';
@@ -105,7 +108,17 @@ function start(r: WebGLRenderer) {
   showMute();
   muteButton.addEventListener('click', () => { sound.unlock(); sound.toggle(); showMute(); muteButton.blur(); });
   window.addEventListener('pointerdown', () => sound.unlock());
-  document.addEventListener('visibilitychange', () => sound.hide(document.hidden));
+  document.addEventListener('visibilitychange', () => sound.hide(document.hidden || boss.up()));
+  const boss = createBossScreen(document.getElementById('boss')!, (hidden) => {
+    driveKeys.clear();
+    sound.hide(hidden);
+  });
+  const reminder = createBreakReminder(createMemory('myth-karts-reminder', () => window.localStorage));
+  const note = document.getElementById('breaknote')!;
+  note.addEventListener('click', () => reminder.dismiss());
+  const touch = createTouchControls(document.getElementById('touch')!, { down: (code) => driveKeys.down(code), up: (code) => driveKeys.up(code) });
+  const touchScreen = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  document.body.classList.toggle('touch', touchScreen);
   /** What the last frame sounded from. */
   let heard: Moment = { count: null, power: undefined, hits: 0, finished: false, screen: '' };
 
@@ -139,6 +152,8 @@ function start(r: WebGLRenderer) {
   window.addEventListener('keydown', (e) => {
     // typing in a box is not driving
     if (e.target instanceof HTMLElement && e.target.matches('input, select')) return;
+    if (isBossKey(e)) return boss.toggle();
+    if (boss.up()) return;
     sound.unlock();
     if (e.code === 'KeyM' && isPlainKey(e)) { sound.toggle(); showMute(); }
     // keys the game uses must not scroll or navigate the page
@@ -191,6 +206,7 @@ function start(r: WebGLRenderer) {
 
   /** Passes a key to the game's screens and does what they ask. */
   function pressFlow(code: string) {
+    if (code.startsWith('reminder-')) return reminder.enable(code === 'reminder-on');
     if (flow.screen === 'title' && code === 'KeyO' && !inGarage) return online.open();
     if (flow.screen === 'title' && code === 'KeyG') { inGarage = !inGarage; return; }
     if (flow.screen === 'title' && code === 'KeyT' && !inGarage) { drive.rules.teams = !drive.rules.teams; return; }
@@ -277,6 +293,8 @@ function start(r: WebGLRenderer) {
     const dt = Math.min(elapsedMs / 1000, 0.1); last = now;
     const step = quality.frame(elapsedMs);
     if (step !== null) applyQuality(step);
+    // behind the boss screen an offline race waits; an online one carries on at the server
+    if (boss.up() && online.state().screen !== 'race') return;
     let elapsed = 0;
     // an online race takes the screen when it begins, and gives it back when left
     const racing = online.state().screen === 'race';
@@ -324,7 +342,7 @@ function start(r: WebGLRenderer) {
     const chosen = ROSTER[flow.choice];
     lobbyScreen.show(online.state());
     garageScreen.show(mode === 'title' && inGarage ? ROSTER[flow.choice].id : null);
-    screens.title(mode === 'title' && online.state().screen === 'off' && !inGarage ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length, teams: drive.rules.teams } : null);
+    screens.title(mode === 'title' && online.state().screen === 'off' && !inGarage ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length, teams: drive.rules.teams, reminder: reminder.enabled() } : null);
     screens.count(mode !== 'drive' ? null : racing ? online.countLabel() : countLabel(flow));
     hud.place(panelShown(mode, statsAsked), mode === 'drive');
     const driving = mode === 'drive', kart = drive.state;
@@ -337,6 +355,9 @@ function start(r: WebGLRenderer) {
     };
     for (const cue of cuesFor(heard, moment)) sound.cue(cue);
     heard = moment;
+    if (driving) reminder.raced(now);
+    note.hidden = !reminder.due(now) || (driving && !drive.race.finished);
+    touch.show(touchScreen && driving);
     sound.update({ driving, speed: kart.speed, drifting: kart.drift !== 0, boosting: isBoosting(kart) });
     speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, isBoosting(drive.state)) : 0);
     world.tiles.update(camera.position);

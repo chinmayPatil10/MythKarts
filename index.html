@@ -106,7 +106,7 @@
       #screens .more { display: flex; gap: 10px; }
       #race .finish .earned { margin-top: 10px; text-align: center; font-size: 20px; color: var(--orange); }
       #garage { --ink: #1d2b53; --orange: #ff6b35; --sun: #ffd23f; position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; padding: 12px; box-sizing: border-box; pointer-events: none; color: var(--ink); font-weight: 700; }
-      #garage [hidden] { display: none; }
+      #garage [data-garage][hidden] { display: none; }
       #garage .panel { pointer-events: auto; display: flex; flex-direction: column; gap: 10px; width: min(360px, 94vw); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 16px 18px; background: rgba(255,255,255,.96); border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); }
       #garage h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 28px; font-style: italic; color: var(--orange); }
       #garage h2 > span { font-size: 16px; color: var(--ink); }
@@ -133,6 +133,23 @@
       #race .itemcard kbd { font: inherit; font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: #fff; }
       #race .finish .teams { margin-top: 10px; text-align: center; font-size: 22px; }
       #mute { position: fixed; left: 14px; bottom: 14px; z-index: 3; width: 46px; height: 46px; font-size: 20px; background: #fff; border: 3px solid #1d2b53; border-radius: 50%; box-shadow: 0 4px 0 #1d2b53; cursor: pointer; }
+      #screens .reminder { pointer-events: auto; margin-top: 12px; padding: 4px 12px; background: rgba(255,255,255,.9); border-radius: 12px; font-size: 13px; font-weight: 500; cursor: pointer; }
+      #touch[hidden], #breaknote[hidden], #boss[hidden] { display: none; }
+      #touch { position: fixed; inset: auto 0 0 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 12px 70px; pointer-events: none; }
+      #touch > div { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 46vw; }
+      #touch button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; min-width: 64px; height: 64px; border-radius: 20px; border: 3px solid #1d2b53; background: rgba(255,255,255,.72); color: #1d2b53; font: 700 18px Fredoka, system-ui, sans-serif; }
+      #touch button:active { background: #ffd23f; }
+      /* the buttons need the bottom corner, so the dial moves up */
+      body.touch #race .br { bottom: auto; top: 160px; transform: scale(calc(var(--s) * .75)); transform-origin: top right; }
+      #breaknote { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); z-index: 3; padding: 10px 18px; font: 500 15px Fredoka, system-ui, sans-serif; color: #1d2b53; background: #fff; border: 3px solid #1d2b53; border-radius: 16px; box-shadow: 0 5px 0 #1d2b53; cursor: pointer; white-space: nowrap; }
+      #boss { position: fixed; inset: 0; z-index: 100; overflow: auto; background: #fff; color: #222; font: 13px/1.4 Arial, Helvetica, sans-serif; }
+      #boss header { padding: 8px 12px; background: #f1f3f4; border-bottom: 1px solid #ccc; font-weight: bold; }
+      #boss .bar { padding: 4px 12px; border-bottom: 1px solid #ccc; color: #555; }
+      #boss table { border-collapse: collapse; width: 100%; }
+      #boss th, #boss td { border: 1px solid #d9d9d9; padding: 4px 8px; text-align: right; font-weight: normal; }
+      #boss th { background: #f1f3f4; color: #666; text-align: center; width: 34px; }
+      #boss td:first-of-type { text-align: left; }
+      #boss small { display: block; padding: 8px 12px; color: #bbb; }
       .no-webgl { max-width: 32rem; margin: 20vh auto 0; padding: 1.5rem; background: #fff; color: #1d2b53; border-radius: 12px; font-size: 1.1rem; line-height: 1.5; }
     </style>
   </head>
@@ -144,6 +161,9 @@
     <div id="lobby"></div>
     <div id="garage"></div>
     <button type="button" id="mute" aria-label="Mute" title="Mute (M)">🔊</button>
+    <div id="touch" hidden></div>
+    <button type="button" id="breaknote" hidden>That's ten minutes — break's over? <b>OK</b></button>
+    <div id="boss" hidden></div>
     <div id="hud" aria-live="off">
       <dl>
         <dt>Load</dt><dd data-hud="load">…</dd>

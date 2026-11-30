@@ -2,7 +2,7 @@ import type { Era } from '../karts/roster';
 
 const ERAS: Record<Era, string> = { greek: 'Greek myth', toy: 'Toy classic', future: 'Future' };
 
-export type TitleView = { name: string; era: Era; index: number; total: number; teams?: boolean };
+export type TitleView = { name: string; era: Era; index: number; total: number; teams?: boolean; reminder?: boolean };
 
 const MARKUP = `
 <div class="title" data-screen="title" hidden>
@@ -14,6 +14,7 @@ const MARKUP = `
   </div>
   <button type="button" class="race" data-screen="race">Race · Enter</button>
   <div class="more"><button type="button" class="online" data-screen="online">Race friends · O</button><button type="button" class="online" data-screen="garage">Garage · G</button><button type="button" class="online" data-screen="teams">Teams off · T</button></div>
+  <label class="reminder"><input type="checkbox" data-screen="reminder"> Remind me after ten minutes · B hides the game</label>
   <p>↑ gas · ↓ brake · ← → steer · Space drift · Shift boost · E power · R back to road</p>
 </div>
 <div class="count" data-screen="count" hidden></div>`;
@@ -29,6 +30,8 @@ export function createScreens(root: HTMLElement, press: (code: string) => void) 
       press(code);
     });
   }
+  const reminder = find('reminder') as HTMLInputElement;
+  reminder.addEventListener('change', () => { reminder.blur(); press(reminder.checked ? 'reminder-on' : 'reminder-off'); });
   const write = (element: HTMLElement, text: string) => { if (element.textContent !== text) element.textContent = text; };
 
   return {
@@ -37,6 +40,7 @@ export function createScreens(root: HTMLElement, press: (code: string) => void) 
       if (title.hidden === !!view) title.hidden = !view;
       if (!view) return;
       write(find('teams'), `Teams ${view.teams ? 'on' : 'off'} · T`);
+      if (reminder.checked !== !!view.reminder) reminder.checked = !!view.reminder;
       write(kart, view.name); write(era, ERAS[view.era]); write(index, `${view.index + 1} / ${view.total}`);
     },
     count(word: string | null): void {
