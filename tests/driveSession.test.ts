@@ -135,3 +135,42 @@ test('stored boost survives R and a view change, shows flames when spent, and a 
   for (let i = 0; i < 60 * 250 && !d.race.finished; i++) d.tick(1 / 60, autodrive(d), camera);
   expect(d.state.stored).toBeGreaterThan(0); d.raceAgain(); expect(d.state.stored).toBe(0);
 }, 30000);
+test('seven bots are drawn in their own karts, race, and hide with the player', () => {
+  const d = createDrive(track, heights, water, { bots: 7 }), camera = new PerspectiveCamera(); d.enter(camera);
+  expect(d.karts.length).toBe(8); expect(new Set(d.karts.map((k) => k.name)).size).toBe(8);
+  expect(d.group.name).toBe('player'); expect(d.others.children.length).toBe(7); expect(d.others.visible).toBe(true);
+  const before = d.others.children.map((c) => c.position.clone());
+  for (let i = 0; i < 180; i++) d.tick(1 / 60, gas, camera);
+  d.others.children.forEach((c, i) => expect(c.position.distanceTo(before[i])).toBeGreaterThan(10));
+  expect(d.position).toBeGreaterThanOrEqual(1); expect(d.position).toBeLessThanOrEqual(8);
+  d.leave(); expect(d.others.visible).toBe(false);
+});
+test('choosing a kart changes what the player drives, and bots take the others', () => {
+  const d = createDrive(track, heights, water, { bots: 7 });
+  d.choose('helios');
+  expect(d.karts[0].name).toBe('Helios Chariot'); expect(new Set(d.karts.map((k) => k.name)).size).toBe(8);
+});
+test('during the countdown nobody moves; GO starts every clock', () => {
+  const d = createDrive(track, heights, water, { bots: 7 }), camera = new PerspectiveCamera(); d.enter(camera);
+  d.hold();
+  const before = d.karts.map((k) => [k.state.x, k.state.z]);
+  for (let i = 0; i < 180; i++) d.tick(1 / 60, gas, camera);
+  expect(d.karts.map((k) => [k.state.x, k.state.z])).toEqual(before); expect(d.race.started).toBe(false);
+  d.go(); expect(d.karts.every((k) => k.race.started)).toBe(true);
+  d.tick(1 / 60, gas, camera); expect(d.state.speed).toBeGreaterThan(0); expect(d.race.time).toBeGreaterThan(0);
+});
+test('a race with the bots lasts three to four minutes', () => {
+  const d = createDrive(track, heights, water, { bots: 7 }), camera = new PerspectiveCamera(); d.enter(camera); d.go();
+  for (let i = 0; i < 30 * 300 && !d.race.finished; i++) d.tick(1 / 30, autodrive(d), camera);
+  expect(d.race.finished).toBe(true); expect(d.race.time).toBeGreaterThan(165); expect(d.race.time).toBeLessThan(250);
+  expect(d.position).toBeGreaterThanOrEqual(1);
+}, 120_000);
+test('a new race with the same kart keeps the same karts; changing kart releases the old ones', () => {
+  const d = createDrive(track, heights, water, { bots: 7 });
+  const before = d.others.children[0], mine = d.group.children[0];
+  d.choose('bolt'); expect(d.others.children[0]).toBe(before); expect(d.group.children[0]).toBe(mine);
+  let released = 0;
+  d.others.traverse((o) => { const mesh = o as unknown as { name: string; geometry?: { addEventListener(t: string, f: () => void): void } };
+    if (mesh.name === 'pool') mesh.geometry!.addEventListener('dispose', () => released++); });
+  d.choose('helios'); expect(d.others.children[0]).not.toBe(before); expect(released).toBeGreaterThan(0);
+});

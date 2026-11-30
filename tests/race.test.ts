@@ -48,3 +48,9 @@ test('distance along the track is continuous and wraps at the line', () => {
   const first = track.samples[0];
   expect(distanceAlong(track, first.pos.x - first.tangent.x, first.pos.z - first.tangent.z, 0)).toBeGreaterThan(track.length - 1.2);
 });
+test('a race can be one lap or five', () => {
+  let one = move(startRace(L - 26, L, 1), 26 + L);
+  expect([one.finished, one.laps.length, currentLap(one)]).toEqual([true, 1, 1]);
+  const five = move(startRace(L - 26, L, 5), 26 + 3 * L);
+  expect([five.finished, currentLap(five)]).toEqual([false, 4]);
+});

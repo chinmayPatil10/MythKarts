@@ -51,7 +51,8 @@ export function settleBoost(s: DriftState, braking: boolean, speed: number, norm
 export const boostFor = (charge: number): 0 | 0.6 | 1.1 | 1.7 => (charge > 2.4 ? 1.7 : charge > 1.4 ? 1.1 : charge > 0.7 ? 0.6 : 0);
 
 /** One fixed step of drifting and boost; `speed` is the kart's speed before the step. */
-export function stepDrift(s: DriftState, input: DriveInput, speed: number, offRoad: boolean): DriftState {
+/** `earning` scales how fast a drift charges. */
+export function stepDrift(s: DriftState, input: DriveInput, speed: number, offRoad: boolean, earning = 1): DriftState {
   const held = !!input.drift, latch = s.latch && held;
   let { drift, charge, lean } = s;
   let boost = Math.max(s.boost - STEP, 0), stored = s.stored;
@@ -62,7 +63,7 @@ export function stepDrift(s: DriftState, input: DriveInput, speed: number, offRo
     if (!held) stored = Math.min(stored + boostFor(charge), BOOST_CAPACITY);
     drift = 0; charge = 0;
   }
-  if (drift && !offRoad) charge += (input.steer === drift ? CHARGE_INTO : CHARGE_OTHERWISE) * STEP;
+  if (drift && !offRoad) charge += (input.steer === drift ? CHARGE_INTO : CHARGE_OTHERWISE) * earning * STEP;
   lean = drift > lean ? Math.min(lean + STEP / EASE, drift) : Math.max(lean - STEP / EASE, drift);
   if (input.brake) boost = 0;
   // a pad's boost runs first, so that none of the stored boost is wasted under it

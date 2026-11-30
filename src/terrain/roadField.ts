@@ -16,7 +16,8 @@ export type RoadFieldOptions = { cell: number; radius: number; center: { x: numb
  */
 export function buildRoadField(
   track: TrackModel,
-  opts: RoadFieldOptions = { cell: 4, radius: 60, center: TERRAIN_CENTER, size: TERRAIN_SIZE },
+  // the radius reaches past where the ground has blended back to nature
+  opts: RoadFieldOptions = { cell: 4, radius: 90, center: TERRAIN_CENTER, size: TERRAIN_SIZE },
 ): RoadField {
   const { cell, radius, center, size } = opts;
   const cells = Math.round(size / cell);

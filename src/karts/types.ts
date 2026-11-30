@@ -12,5 +12,11 @@ export type KartModel = {
   slots: Record<SlotName, BufferGeometry>;
   anchors: Record<AnchorName, Vec3>;
   wheels: WheelSpec[];
+  /** Unlit, glowing parts, around the kart origin. */
+  glow?: BufferGeometry;
+  /** See-through parts (canopies), around the kart origin. */
+  glass?: BufferGeometry;
+  /** A craft that floats: it bobs over a light patch of this colour. */
+  hover?: number;
 };
 export type KartBuilder = (detail: Detail) => KartModel;

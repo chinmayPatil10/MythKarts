@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferGeometry, CapsuleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute,
+  BoxGeometry, BufferGeometry, CapsuleGeometry, Color, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute,
   Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -9,7 +9,7 @@ import type { Detail, Vec3 } from './types';
 export const triangleCount = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 
 /** Reduces a geometry to position, normal and one flat colour, so any parts can merge into one draw call. */
-function paint(g: BufferGeometry, color: number): BufferGeometry {
+export function paint(g: BufferGeometry, color: number): BufferGeometry {
   const out = g.index ? g.toNonIndexed() : g;
   for (const name of Object.keys(out.attributes)) if (name !== 'position' && name !== 'normal') out.deleteAttribute(name);
   const c = new Color(color), n = out.getAttribute('position').count, data = new Float32Array(n * 3);
@@ -62,6 +62,33 @@ export function shapes(detail: Detail) {
       const bevel = far ? 0 : Math.min(0.14, width * 0.3), depth = width - bevel * 2;
       const g = new ExtrudeGeometry(outline, { depth, bevelEnabled: !far, bevelSize: bevel * 0.8, bevelThickness: bevel, bevelSegments: 1 });
       return place(g.translate(0, 0, -depth / 2).rotateY(-Math.PI / 2), [x, 0, 0], color);
+    },
+    /** Cone with the middle of its base at `from` and its tip at `to`. */
+    cone(from: Vec3, to: Vec3, radius: number, color: number): BufferGeometry {
+      const a = new Vector3(...from), b = new Vector3(...to), dir = b.clone().sub(a);
+      const g = new ConeGeometry(radius, dir.length(), far ? 4 : 8);
+      g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir.normalize()));
+      return place(g, a.add(b).multiplyScalar(0.5).toArray(), color);
+    },
+    /** Upright cylinder. */
+    drum(top: number, bottom: number, height: number, at: Vec3, color: number): BufferGeometry {
+      return place(new CylinderGeometry(top, bottom, height, seg(16, 6)), at, color);
+    },
+    /** An unpainted ring or part ring, to be turned or squashed before painting. */
+    torus(radius: number, thickness: number, around = 18, arc = Math.PI * 2): BufferGeometry {
+      return new TorusGeometry(radius, thickness, seg(6, 3), seg(around, 8), arc);
+    },
+    /** The side of an upright half cylinder facing +Z, seen from outside or, with `inside`, from within. */
+    halfWall(top: number, bottom: number, height: number, inside: boolean): BufferGeometry {
+      const g = new CylinderGeometry(top, bottom, height, seg(28, 10), 1, true, -Math.PI / 2, Math.PI);
+      if (inside) {
+        const order = Array.from(g.index!.array);
+        for (let i = 0; i < order.length; i += 3) [order[i + 1], order[i + 2]] = [order[i + 2], order[i + 1]];
+        g.setIndex(order);
+        const n = g.getAttribute('normal');
+        for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+      }
+      return g;
     },
     merge(parts: BufferGeometry[]): BufferGeometry {
       return mergeGeometries(parts)!;

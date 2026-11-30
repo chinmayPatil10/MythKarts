@@ -15,6 +15,8 @@ export type Race = {
   /** Times of the completed laps (s). */
   laps: number[];
   finished: boolean;
+  /** How many laps this race is. */
+  total: number;
 };
 
 /** How far along the loop a point is, between samples too: 0 up to the track's length. */
@@ -25,9 +27,12 @@ export function distanceAlong(track: TrackModel, x: number, z: number, index: nu
 }
 
 /** A new race for a kart standing `at` along the loop; the far half of the loop is behind the line. */
-export function startRace(at: number, length: number): Race {
-  return { at, progress: at > length / 2 ? at - length : at, started: false, time: 0, laps: [], finished: false };
+export function startRace(at: number, length: number, total = LAPS): Race {
+  return { at, progress: at > length / 2 ? at - length : at, started: false, time: 0, laps: [], finished: false, total };
 }
+
+/** Starts the clock now, for a start signalled before the line is reached. */
+export const startClock = (race: Race): Race => ({ ...race, started: true });
 
 /** One fixed step of the race, with the kart now `at` along the loop. */
 export function stepRace(race: Race, at: number, length: number): Race {
@@ -40,8 +45,8 @@ export function stepRace(race: Race, at: number, length: number): Race {
   const time = race.time + STEP;
   let { laps } = race;
   if (progress >= (laps.length + 1) * length) laps = [...laps, time - laps.reduce((sum, lap) => sum + lap, 0)];
-  return { at, progress, started: true, time, laps, finished: laps.length >= LAPS };
+  return { ...race, at, progress, started: true, time, laps, finished: laps.length >= race.total };
 }
 
 /** The lap being driven, from 1 to the last. */
-export const currentLap = (race: Race): number => Math.min(race.laps.length + 1, LAPS);
+export const currentLap = (race: Race): number => Math.min(race.laps.length + 1, race.total);

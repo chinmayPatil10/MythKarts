@@ -1,5 +1,5 @@
 import { PerspectiveCamera } from 'three';
-import { isPlainKey, panelShown, raceKey, viewKey } from '../src/viewer/keys';
+import { isPlainKey, panelShown, raceKey, takesFromPage, viewKey } from '../src/viewer/keys';
 import { createViewMemory } from '../src/viewer/viewMemory';
 
 const key = (extra: Partial<KeyboardEvent> = {}) => ({ metaKey: false, ctrlKey: false, altKey: false, repeat: false, ...extra });
@@ -24,9 +24,15 @@ test('1 and 2 pick a view only as plain presses, so Cmd+1 and Cmd+2 stay browser
 });
 const press = (code: string, over: Partial<KeyboardEvent> = {}) => raceKey({ code, ...key(over) });
 test('race keys', () => {
-  expect([press('Enter'), press('NumpadEnter'), press('KeyH'), press('KeyR')]).toEqual(['again', 'again', 'panel', null]);
-  expect([press('Enter', { repeat: true }), press('Enter', { metaKey: true }), press('KeyH', { ctrlKey: true })]).toEqual([null, null, null]);
+  expect([press('KeyH'), press('Enter'), press('KeyR')]).toEqual(['panel', null, null]);
+  expect([press('KeyH', { repeat: true }), press('KeyH', { ctrlKey: true })]).toEqual([null, null]);
 });
 test('the stats panel hides only while driving', () => {
-  expect([panelShown('drive', false), panelShown('drive', true), panelShown('tour', false), panelShown('karts', false)]).toEqual([false, true, true, true]);
+  expect([panelShown('drive', false), panelShown('drive', true), panelShown('title', false), panelShown('tour', false), panelShown('karts', false)]).toEqual([false, true, false, true, true]);
+});
+test('game keys are kept from the page, but never when a browser shortcut is meant', () => {
+  const taken = (code: string, over: Partial<KeyboardEvent> = {}) => takesFromPage({ code, ...key(over) });
+  expect(['Space', 'Backspace', 'ArrowLeft', 'ArrowDown'].map((c) => taken(c))).toEqual([true, true, true, true]);
+  expect(taken('ArrowDown', { repeat: true })).toBe(true); expect(taken('KeyR')).toBe(false);
+  for (const held of ['metaKey', 'ctrlKey', 'altKey'] as const) expect(taken('ArrowLeft', { [held]: true })).toBe(false);
 });

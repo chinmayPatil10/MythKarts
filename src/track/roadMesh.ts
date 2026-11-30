@@ -45,14 +45,26 @@ function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D,
 function speckle(g: CanvasRenderingContext2D, w: number, h: number) {
   let s = 7;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 400; i++) { g.fillStyle = rnd() < 0.5 ? '#585C7A' : '#646989'; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  for (let i = 0; i < 900; i++) { g.fillStyle = rnd() < 0.5 ? '#555976' : '#676C8D'; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
 }
 
-/** Asphalt road with a centre dash, plus red/white curbs on both sides. */
+type Stripe = { x: number; width: number };
+/** Where the painted edge lines and the worn tyre tracks run across a road texture `w` pixels wide. */
+export const roadMarkings = (w: number): { lines: Stripe[]; worn: Stripe[] } => ({
+  lines: [{ x: w * 0.025, width: w * 0.02 }, { x: w * 0.955, width: w * 0.02 }],
+  worn: [{ x: w * 0.26, width: w * 0.12 }, { x: w * 0.62, width: w * 0.12 }],
+});
+
+/** Asphalt road with edge lines, worn tracks and a centre dash, plus red/white curbs on both sides. */
 export function createRoadMeshes(track: TrackModel): Group {
   const roadTex = canvasTexture(128, 256, (g, w, h) => {
-    g.fillStyle = hex(PALETTE.track); g.fillRect(0, 0, w, h); speckle(g, w, h);
-    g.fillStyle = '#FFFFFF'; g.fillRect(w / 2 - 3, 0, 6, h * 0.45);
+    g.fillStyle = hex(PALETTE.track); g.fillRect(0, 0, w, h);
+    const { lines, worn } = roadMarkings(w);
+    g.fillStyle = 'rgba(29,43,83,0.14)';
+    for (const s of worn) g.fillRect(s.x, 0, s.width, h);
+    speckle(g, w, h);
+    g.fillStyle = '#FFFFFF'; g.fillRect(w / 2 - 2.5, 0, 5, h * 0.45);
+    for (const s of lines) g.fillRect(s.x, 0, s.width, h);
   });
   const curbTex = canvasTexture(32, 64, (g, w, h) => {
     g.fillStyle = '#FF5A5F'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#FFFFFF'; g.fillRect(0, h / 2, w, h / 2);

@@ -3,7 +3,7 @@ export type HudStats = {
   fps: number;
   drawCalls: number;
   triangles: number;
-  mode: 'tour' | 'fly' | 'karts' | 'drive';
+  mode: 'title' | 'tour' | 'fly' | 'karts' | 'drive';
   lapSec?: number;
   lap?: number;
 };
@@ -19,7 +19,7 @@ export class Hud {
   private readonly root: HTMLElement;
   constructor(root: HTMLElement) {
     const get = (id: string) => root.querySelector<HTMLElement>(`[data-hud="${id}"]`)!;
-    this.fields = { load: get('load'), fps: get('fps'), calls: get('calls'), tris: get('tris'), mode: get('mode'), lap: get('lap'), lapRow: get('lap-row'), karts: get('karts'), drive: get('drive') };
+    this.fields = { load: get('load'), fps: get('fps'), calls: get('calls'), tris: get('tris'), mode: get('mode'), lap: get('lap'), lapRow: get('lap-row'), karts: get('karts'), drive: get('drive'), quality: get('quality') };
     this.root = root;
   }
   /** Shows how much longer a frame takes with eight karts than with none. */
@@ -27,6 +27,10 @@ export class Hud {
     this.fields.karts.textContent = `Karts: ${ms < 0 ? '' : '+'}${ms.toFixed(1)} ms`;
     this.fields.karts.hidden = false;
     this.fields.karts.classList.toggle('over', ms > 3);
+  }
+  /** The picture quality step in use. */
+  showQuality(step: number, q: { ratio: number; shadows: number }): void {
+    this.fields.quality.textContent = `${step} · ${q.ratio}× · shadows ${q.shadows || 'off'}`;
   }
   /** Hidden or not; while driving it sits below the lap card. */
   place(shown: boolean, driving: boolean): void {
@@ -44,7 +48,7 @@ export class Hud {
     f.calls.textContent = String(s.drawCalls);
     f.calls.classList.toggle('over', s.drawCalls > 150);
     f.tris.textContent = s.triangles >= 1000 ? `${Math.round(s.triangles / 1000)}k` : String(s.triangles);
-    f.mode.textContent = { tour: 'Tour (1)', fly: 'Fly (2)', karts: 'Karts (K)', drive: 'Drive (3)' }[s.mode];
+    f.mode.textContent = { title: 'Title', tour: 'Tour (1)', fly: 'Fly (2)', karts: 'Karts (K)', drive: 'Drive (3)' }[s.mode];
     f.drive.hidden = s.mode !== 'drive';
     f.lapRow.hidden = s.mode !== 'tour';
     if (s.mode === 'tour' && s.lapSec !== undefined) f.lap.textContent = `Lap ${s.lap ?? 1} · ${formatLap(s.lapSec)}`;

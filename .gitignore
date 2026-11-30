@@ -1,3 +1,6 @@
 .superpowers/
 node_modules/
 dist/
+dist-server/
+dist-crazygames/
+dist-poki/

@@ -12,5 +12,5 @@
     "noUnusedParameters": true,
     "types": ["vitest/globals"]
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "server", "tests", "vite.config.ts", "vitest.config.ts"]
 }

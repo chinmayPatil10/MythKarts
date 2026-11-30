@@ -50,12 +50,12 @@ export function buildWater(seed: number): WaterModel {
   };
 
   // How far each shore's noise can push it out; used to skip bodies that cannot be nearest.
-  const LAKE_WOBBLE = 15, POND_WOBBLE = 10, RIVER_WOBBLE = 2;
+  const LAKE_WOBBLE = 34, POND_WOBBLE = 18, RIVER_WOBBLE = 2;
 
   return {
     level: WATER_LEVEL,
     sdf(x, z) {
-      let best = Math.hypot(x - LAKE.x, z - LAKE.z) - (LAKE.radius + LAKE_WOBBLE * fbm2D(n, x / 80, z / 80, 3));
+      let best = Math.hypot(x - LAKE.x, z - LAKE.z) - (LAKE.radius + LAKE_WOBBLE * fbm2D(n, x / 55, z / 55, 3));
       const pond = Math.hypot(x - POND.x, z - POND.z);
       if (pond - (POND.radius + POND_WOBBLE) < best)
         best = Math.min(best, pond - (POND.radius + POND_WOBBLE * fbm2D(n, x / 60 + 31, z / 60, 3)));
