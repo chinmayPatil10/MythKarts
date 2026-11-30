@@ -1,11 +1,11 @@
-/** Picture quality from best to cheapest: resolution (times the screen's own, at most) and shadows. */
+/** Picture quality from best to cheapest: resolution (times the screen's own, at most), shadows and small plants. */
 export const QUALITY = [
-  { ratio: 1.5, shadows: 2048, trees: true },
-  { ratio: 1.25, shadows: 2048, trees: true },
-  { ratio: 1, shadows: 1024, trees: true },
-  { ratio: 1, shadows: 1024, trees: false },
-  { ratio: 0.8, shadows: 0, trees: false },
-  { ratio: 0.65, shadows: 0, trees: false },
+  { ratio: 1.5, shadows: 2048, trees: true, meadow: true },
+  { ratio: 1.25, shadows: 2048, trees: true, meadow: true },
+  { ratio: 1, shadows: 1024, trees: true, meadow: true },
+  { ratio: 1, shadows: 1024, trees: false, meadow: false },
+  { ratio: 0.8, shadows: 0, trees: false, meadow: false },
+  { ratio: 0.65, shadows: 0, trees: false, meadow: false },
 ] as const;
 
 const WARM_UP = 3000, WINDOW = 2000;

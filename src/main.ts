@@ -83,6 +83,7 @@ function start(r: WebGLRenderer) {
     // below 1 the picture is drawn smaller than the screen, whatever the screen
     r.setPixelRatio(Math.min(pickPixelRatio(window.devicePixelRatio), q.ratio));
     world.setShadows(q.shadows, q.trees);
+    world.setMeadow(q.meadow);
     hud.showQuality(step, q);
     resize();
   }

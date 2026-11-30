@@ -1,5 +1,6 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, Scene, type Vector3 } from 'three';
 import { SHADOW_MAP_SIZE, WORLD_SEED } from '../config';
+import { createMeadow } from '../scenery/meadow';
 import { createProps } from '../scenery/props';
 import { buildHeightField, type HeightField } from '../terrain/heightField';
 import { buildRoadField, type RoadField } from '../terrain/roadField';
@@ -30,6 +31,8 @@ export type World = {
   followSun(target: Vector3): void;
   /** Shadow map size (0 turns shadows off), and whether trees cast them. */
   setShadows(size: number, trees: boolean): void;
+  /** Shows or hides the small plants by the road. */
+  setMeadow(visible: boolean): void;
   /** Per-frame animation: water and clouds. */
   tick(dt: number): void;
 };
@@ -50,14 +53,17 @@ export function buildWorld(scene: Scene): World {
 
   const shared = sharedUniforms(bakeTerrainMap(heights, road), noiseTexture());
   const tiles = new TerrainTiles(heights, road, terrainMaterial(shared));
+  const meadow = createMeadow(track, heights, road, WORLD_SEED);
   scene.add(
+    meadow,
     tiles.group, createRoadMeshes(track), createBridge(track, heights, water), createWaterSurface(shared), createSky(shared),
     createBarriers(track, heights, createLimits(track, water)), createBoostPads(track),
     createProps(track, heights, road, WORLD_SEED),
   );
 
-  scene.add(new HemisphereLight(0xe8f6ff, 0x5fa34a, 1.4));
-  const sun = new DirectionalLight(0xfff4da, 2.2);
+  // warm sun against cool shade
+  scene.add(new HemisphereLight(0xbfdcff, 0x6f8f45, 1.35));
+  const sun = new DirectionalLight(0xffe8bc, 2.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
   Object.assign(sun.shadow.camera, { left: -SHADOW_HALF, right: SHADOW_HALF, top: SHADOW_HALF, bottom: -SHADOW_HALF, near: 1, far: 600 });
@@ -81,6 +87,7 @@ export function buildWorld(scene: Scene): World {
       }
       scene.traverse((o) => { if (o.name.startsWith('tree-')) o.castShadow = trees; });
     },
+    setMeadow(visible) { meadow.visible = visible; },
     tick: (dt) => { shared.uTime.value += dt; },
   };
 }
