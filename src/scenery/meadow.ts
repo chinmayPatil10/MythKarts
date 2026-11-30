@@ -12,7 +12,7 @@ import type { TrackModel } from '../track/trackModel';
 /** The track is split into this many stretches, so that plants out of sight are not drawn. */
 const BATCHES = 4;
 const NEAREST = ROAD_HALF_WIDTH + CURB_WIDTH + 2, FARTHEST = 60, STEEPEST = 0.6;
-type Kind = { name: string; per: number; shape: () => BufferGeometry; scale: [number, number]; colour: (r: () => number, c: Color) => Color };
+type Kind = { name: string; per: number; /** Closest to the road it may stand. */ from?: number; shape: () => BufferGeometry; scale: [number, number]; colour: (r: () => number, c: Color) => Color };
 
 /** Flat triangles with one colour per corner, all facing up so the light on them is even. */
 function triangles(points: number[], colours: number[]): BufferGeometry {
@@ -63,7 +63,8 @@ const BLOOM_COLOURS = [0xffffff, 0xffd23f, 0xff7fb6, 0xb08cff, 0xff8a4c];
 const KINDS: Kind[] = [
   { name: 'grass', per: 2400, shape: tuft, scale: [0.6, 1.1], colour: (r, c) => c.setHSL(0.24 + r() * 0.05, 0.58, 0.5 + r() * 0.08, SRGBColorSpace) },
   { name: 'flowers', per: 500, shape: blooms, scale: [1.1, 1.7], colour: (r, c) => c.set(BLOOM_COLOURS[Math.floor(r() * BLOOM_COLOURS.length)]) },
-  { name: 'bush', per: 85, shape: bush, scale: [0.6, 1.4], colour: (r, c) => c.setHSL(0.28 + r() * 0.08, 0.55, 0.28 + r() * 0.08, SRGBColorSpace) },
+  // behind the walls, 23 m from the centre, as a bush is solid-looking
+  { name: 'bush', per: 85, from: 25.5, shape: bush, scale: [0.6, 1.4], colour: (r, c) => c.setHSL(0.28 + r() * 0.08, 0.55, 0.28 + r() * 0.08, SRGBColorSpace) },
 ];
 
 /** Grass tufts, flowers and bushes on the ground beside the road. */
@@ -73,6 +74,7 @@ export function createMeadow(track: TrackModel, heights: HeightField, road: Road
   const rng = mulberry32(seed ^ 0x9a55), length = track.samples.length;
   const matrix = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), at = new Vector3(), size = new Vector3(), colour = new Color();
   for (const kind of KINDS) {
+    const from = kind.from ?? NEAREST;
     const shape = kind.shape(), material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
     for (let batch = 0; batch < BATCHES; batch++) {
       const mesh = new InstancedMesh(shape, material, kind.per);
@@ -81,12 +83,12 @@ export function createMeadow(track: TrackModel, heights: HeightField, road: Road
         // plants grow in clumps of about eight, thicker near the road
         if (tries % 8 === 0) clump = {
           index: Math.floor(((batch + rng()) / BATCHES) * length),
-          offset: (rng() < 0.5 ? -1 : 1) * (NEAREST + (FARTHEST - NEAREST) * rng() ** 1.7),
+          offset: (rng() < 0.5 ? -1 : 1) * (from + (FARTHEST - from) * rng() ** 1.7),
         };
         const s = track.samples[clump.index], spread = () => (rng() - 0.5) * 7;
         const x = s.pos.x + s.normal.x * clump.offset + spread(), z = s.pos.z + s.normal.z * clump.offset + spread();
         const scale = kind.scale[0] + rng() * (kind.scale[1] - kind.scale[0]), turn = rng() * Math.PI * 2;
-        if (road.distance(x, z) < NEAREST) continue;
+        if (road.distance(x, z) < from) continue;
         const y = heights.heightAt(x, z);
         if (y < WATER_LEVEL + 1.4 || heights.slopeAt(x, z) > STEEPEST) continue;
         mesh.setMatrixAt(placed, matrix.compose(at.set(x, y, z), q.setFromAxisAngle(up, turn), size.setScalar(scale)));

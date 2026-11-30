@@ -34,3 +34,10 @@ test('slow machines hide the meadow', () => {
   const scene = new Scene(), world = buildWorld(scene), group = scene.getObjectByName('meadow')!;
   world.setMeadow(false); expect(group.visible).toBe(false); world.setMeadow(true); expect(group.visible).toBe(true);
 });
+test('bushes stand behind the walls, so that no kart drives through one', () => {
+  const m = new Matrix4(), p = new Vector3();
+  for (const mesh of meshes.filter((x) => x.name.startsWith('bush'))) for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+    expect(road.distance(p.x, p.z)).toBeGreaterThanOrEqual(25);
+  }
+});
