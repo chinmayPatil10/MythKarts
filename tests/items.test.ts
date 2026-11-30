@@ -80,3 +80,9 @@ test('teams alternate and score by place', () => {
   expect([0, 1, 2, 3].map(teamOf)).toEqual([0, 1, 0, 1]);
   expect(teamScores([1, 0, 3, 2], [0, 1, 0, 1])).toEqual([8 + 5, 10 + 6]);
 });
+test('being turned to stone ends a drift without paying it out', () => {
+  const items = createItems(track, 1), target = rider(30);
+  target.state = { ...target.state, drift: 1, charge: 3 };
+  use(items, [holding('medusa', 10), target], 0);
+  expect([target.state.drift, target.state.charge, target.state.latch, target.state.stored]).toEqual([0, 0, true, 0]);
+});

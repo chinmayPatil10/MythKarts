@@ -86,7 +86,11 @@ export function createItems(track: TrackModel, seed: number) {
     else if (power === 'thread') boost(user, THREAD);
     else if (power === 'shield') user.shield = SHIELD;
     else if (power === 'bolt') { const [target] = ahead(karts, user, Infinity); if (target) strike(target, () => { target.slowed = SLOWED; }); }
-    else if (power === 'medusa') for (const target of ahead(karts, user, GAZE)) strike(target, () => { target.stone = STONE; });
+    else if (power === 'medusa') for (const target of ahead(karts, user, GAZE)) strike(target, () => {
+      target.stone = STONE;
+      // a drift cut short this way earns nothing
+      target.state = { ...target.state, drift: 0, charge: 0, latch: true };
+    });
   };
   const worthUsing = (karts: Rider[], k: Rider) =>
     k.power === 'bolt' ? ahead(karts, k, BOLT_RANGE).length > 0 : k.power === 'medusa' ? ahead(karts, k, GAZE).length > 0 : true;
