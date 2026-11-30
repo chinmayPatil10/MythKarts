@@ -24,6 +24,7 @@ const MARKUP = `
   </div><ol data-race="table"></ol></div>
   <div class="teams" data-race="teams" hidden></div>
   <div class="earned" data-race="earned" hidden></div>
+  <button type="button" class="double" data-race="double" hidden>Watch an ad: double coins</button>
   <div class="again"><button type="button" data-race="again">Race again · Enter</button><button type="button" data-race="menu">Menu · Backspace</button></div>
 </div>
 <div class="note" data-race="note" hidden>H for stats and keys</div>`;
@@ -31,7 +32,7 @@ const MARKUP = `
 /** The race screen's page elements. Only values that have changed are written. */
 export function createRaceHud(root: HTMLElement, press: (code: string) => void = () => {}) {
   root.innerHTML = MARKUP;
-  for (const [name, code] of [['again', 'Enter'], ['menu', 'Backspace']]) {
+  for (const [name, code] of [['again', 'Enter'], ['menu', 'Backspace'], ['double', 'double']]) {
     const button = root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
     button.addEventListener('click', () => { button.blur(); press(code); });
   }
@@ -114,8 +115,9 @@ export function createRaceHud(root: HTMLElement, press: (code: string) => void =
       card.classList.add('pulse');
     },
     /** The coins this race paid, or none. */
-    earned(coins: number): void {
-      const line = find('earned'), text = coins ? `+${coins} coins` : '';
+    earned(coins: number, canDouble = false): void {
+      const line = find('earned'), text = coins ? `+${coins} coins` : '', offer = find('double');
+      if (offer.hidden === canDouble) offer.hidden = !canDouble;
       if (line.textContent === text) return;
       line.textContent = text;
       line.hidden = !coins;

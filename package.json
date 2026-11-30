@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames",
+    "build:poki": "tsc --noEmit && vite build --mode poki",
     "preview": "vite preview",
     "server": "vite build --ssr server/main.ts --outDir dist-server && node dist-server/main.js",
     "test": "vitest run"

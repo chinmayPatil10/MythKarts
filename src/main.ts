@@ -19,6 +19,7 @@ import { createShowcase, type ShowcaseCount } from './karts/showcase';
 import { connectRace } from './net/client';
 import { createBestLap } from './platform/bestLap';
 import { createKartChoice, createMemory } from './platform/choice';
+import { createPortal } from './platform/portal';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { createQuality, QUALITY } from './platform/quality';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
@@ -68,7 +69,8 @@ function start(r: WebGLRenderer) {
   const driveKeys = createDriveKeys();
   const normalFov = camera.fov;
   // the finish card's buttons stand for keys
-  const raceHud = createRaceHud(document.getElementById('race')!, (code) => (online.state().screen === 'race' ? online.key(code) : pressFlow(code)));
+  const raceHud = createRaceHud(document.getElementById('race')!, (code) =>
+    (code !== 'double' && online.state().screen === 'race' ? online.key(code) : pressFlow(code)));
   const bestLap = createBestLap(() => window.localStorage);
   /** Laps of this race already offered as the best. */
   let lapsOffered = 0;
@@ -120,6 +122,13 @@ function start(r: WebGLRenderer) {
   const touch = createTouchControls(document.getElementById('touch')!, { down: (code) => driveKeys.down(code), up: (code) => driveKeys.up(code) });
   const touchScreen = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   document.body.classList.toggle('touch', touchScreen);
+  /** An ad is showing: the game is silent, still and deaf. */
+  let adShowing = false, doubled = false, between = false;
+  const portal = createPortal(import.meta.env.VITE_PORTAL, window, (on) => {
+    adShowing = on;
+    driveKeys.clear();
+    sound.hide(on || boss.up());
+  });
   /** What the last frame sounded from. */
   let heard: Moment = { count: null, power: undefined, hits: 0, finished: false, screen: '' };
 
@@ -154,7 +163,7 @@ function start(r: WebGLRenderer) {
     // typing in a box is not driving
     if (e.target instanceof HTMLElement && e.target.matches('input, select')) return;
     if (isBossKey(e)) return boss.toggle();
-    if (boss.up()) return;
+    if (boss.up() || adShowing) return;
     sound.unlock();
     if (e.code === 'KeyM' && isPlainKey(e)) { sound.toggle(); showMute(); }
     // keys the game uses must not scroll or navigate the page
@@ -207,6 +216,23 @@ function start(r: WebGLRenderer) {
 
   /** Passes a key to the game's screens and does what they ask. */
   function pressFlow(code: string) {
+    if (code === 'double') return void doubleCoins();
+    // a portal may show an ad between one race and the next
+    if (flow.screen === 'results' && (code === 'Enter' || code === 'NumpadEnter') && portal.ads) {
+      if (between) return;
+      between = true;
+      return void portal.commercial().then(() => { between = false; advance(code); });
+    }
+    advance(code);
+  }
+
+  async function doubleCoins() {
+    if (doubled || !paid) return;
+    doubled = true;
+    if (await portal.rewarded()) garage.bonus(paid), paid *= 2;
+  }
+
+  function advance(code: string) {
     if (code.startsWith('reminder-')) return reminder.enable(code === 'reminder-on');
     if (flow.screen === 'title' && code === 'KeyO' && !inGarage) return online.open();
     if (flow.screen === 'title' && code === 'KeyG') { inGarage = !inGarage; return; }
@@ -295,7 +321,7 @@ function start(r: WebGLRenderer) {
     const step = quality.frame(elapsedMs);
     if (step !== null) applyQuality(step);
     // behind the boss screen an offline race waits; an online one carries on at the server
-    if (boss.up() && online.state().screen !== 'race') return;
+    if ((boss.up() || adShowing) && online.state().screen !== 'race') return;
     let elapsed = 0;
     // an online race takes the screen when it begins, and gives it back when left
     const racing = online.state().screen === 'race';
@@ -327,9 +353,9 @@ function start(r: WebGLRenderer) {
       const { power, team } = drive.field.karts[0];
       raceHud.update(raceView(drive.race, { ...drive.state, power, team }, bestLap.get(), karts));
       // each finished race pays once
-      if (!drive.race.finished) paid = 0;
+      if (!drive.race.finished) { paid = 0; doubled = false; }
       else if (!paid) paid = garage.reward(drive.position);
-      raceHud.earned(paid);
+      raceHud.earned(paid, portal.ads && paid > 0 && !doubled);
       target.copy(drive.group.position);
     } else if (mode === 'karts') {
       showcase.tick(dt, camera);
@@ -356,6 +382,7 @@ function start(r: WebGLRenderer) {
     };
     for (const cue of cuesFor(heard, moment)) sound.cue(cue);
     heard = moment;
+    portal.playing(driving && !boss.up() && (racing ? online.field()?.phase() === 'racing' : flow.screen === 'racing'));
     if (driving) reminder.raced(now);
     note.hidden = !reminder.due(now) || (driving && !drive.race.finished);
     touch.show(touchScreen && driving);
@@ -375,5 +402,6 @@ function start(r: WebGLRenderer) {
     });
   };
   requestAnimationFrame(frame);
+  void portal.ready();
   console.info(`[myth-karts] world built in ${Math.round(world.buildMs)} ms`);
 }

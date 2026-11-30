@@ -76,3 +76,7 @@ test.each(['', '{', '{"coins":-5}', '{"coins":1e99,"owned":["nope"],"builds":7}'
   expect(g.coins()).toBeGreaterThanOrEqual(0); expect(g.coins()).toBeLessThanOrEqual(1_000_000); expect(g.owns('nope')).toBe(false);
   expect(g.build('bolt')).toEqual(STOCK);
 });
+test('a watched ad adds a bonus', () => {
+  const g = createGarage(memory()); g.reward(1); g.bonus(100); expect(g.coins()).toBe(200);
+  g.bonus(-50); expect(g.coins()).toBe(200);
+});

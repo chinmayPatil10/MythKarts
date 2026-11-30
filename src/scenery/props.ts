@@ -10,6 +10,7 @@ import type { HeightField } from '../terrain/heightField';
 import type { RoadField } from '../terrain/roadField';
 import { OLYMPUS_POINTS, SUMMIT_POINT_INDEX } from '../track/olympus';
 import type { TrackModel } from '../track/trackModel';
+import { BILLBOARDS } from './billboards';
 import { scatter, type Placement } from './scatter';
 
 /** Trees, rocks and billboards stand behind the walls (23 m from the centre), allowing for their size. */
@@ -179,19 +180,13 @@ function createStartArch(track: TrackModel): Group {
   return arch;
 }
 
-const BRANDS: [string, string, string][] = [
-  ['HERMES EXPRESS', 'delivered before you blink', '#FFD23F'],
-  ['VALHALLA ENERGY', 'drink like a god', '#FF6B35'],
-  ['OLYMPUS PIZZA', 'twelve toppings, one for each god', '#8AC926'],
-  ['ATLAS MOVERS', 'we carry the world', '#3A86FF'],
-];
 const BILLBOARD_LAP_FRACTIONS = [0.06, 0.3, 0.55, 0.72];
 /** Far enough that the 14 m panels stay behind the walls. */
 const BILLBOARD_OUT = 31;
 /** Height difference from the road that still reads well, and how far to look for such ground. */
 const LEVEL_ENOUGH = 2.5, SEARCH_SAMPLES = 120;
 
-function drawBrand(g: CanvasRenderingContext2D, w: number, h: number, [title, tag, bg]: [string, string, string]) {
+function drawBrand(g: CanvasRenderingContext2D, w: number, h: number, { title, tag, colour: bg }: (typeof BILLBOARDS)[number]) {
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   g.strokeStyle = '#1D2B53'; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16);
   g.fillStyle = '#1D2B53'; g.textAlign = 'center';
@@ -233,7 +228,7 @@ function createBillboards(track: TrackModel, h: HeightField): Group[] {
     new BoxGeometry(0.5, 4, 0.5).translate(5, 2, -0.3),
   ]);
   return BILLBOARD_LAP_FRACTIONS.map((f, k) => {
-    const i = Math.floor(n * f), side = k % 2 ? 1 : -1, brand = BRANDS[k];
+    const i = Math.floor(n * f), side = k % 2 ? 1 : -1, brand = BILLBOARDS[k];
     const tex = canvasTexture(512, 200, (g, w, hh) => drawBrand(g, w, hh, brand));
     if (tex && typeof document !== 'undefined' && document.fonts) {
       // redraw once Fredoka arrives (it may load after the scene is built)
@@ -244,7 +239,7 @@ function createBillboards(track: TrackModel, h: HeightField): Group[] {
     const b = new Group();
     b.name = `billboard-${k}`;
     const frame = new Mesh(frameGeo, frameMat); frame.castShadow = true; b.add(frame);
-    const face = new Mesh(new PlaneGeometry(13.4, 5), tex ? new MeshStandardMaterial({ map: tex }) : mat(new Color(brand[2]).getHex()));
+    const face = new Mesh(new PlaneGeometry(13.4, 5), tex ? new MeshStandardMaterial({ map: tex }) : mat(new Color(brand.colour).getHex()));
     face.position.set(0, 6, 0.21); b.add(face);
     const spot = billboardSpot(track, h, i, side);
     b.position.set(spot.x, spot.y, spot.z);

@@ -41,6 +41,12 @@ export function createGarage(store: Store) {
       keep();
       return coins;
     },
+    /** Extra coins, as for a watched ad. */
+    bonus(coins: number): void {
+      if (!(coins > 0)) return;
+      save.coins = Math.min(MOST_COINS, save.coins + Math.floor(coins));
+      keep();
+    },
     buy(id: string): boolean {
       const part = partById(id);
       if (!part || garage.owns(id) || save.coins < part.price) return false;

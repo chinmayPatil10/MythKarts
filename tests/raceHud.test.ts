@@ -84,3 +84,11 @@ test('the finish card can be used by tapping', () => {
   root.querySelector<HTMLElement>('[data-race="again"]')!.click(); root.querySelector<HTMLElement>('[data-race="menu"]')!.click();
   expect(pressed).toEqual(['Enter', 'Backspace']);
 });
+test('the double-coins button shows only when offered', () => {
+  document.body.innerHTML = '<div id="race"></div>';
+  const root = document.getElementById('race')!, pressed: string[] = [];
+  const hud = createRaceHud(root, (c) => pressed.push(c)), button = root.querySelector<HTMLElement>('[data-race="double"]')!;
+  hud.earned(80); expect(button.hidden).toBe(true);
+  hud.earned(80, true); expect([button.hidden, button.textContent]).toEqual([false, 'Watch an ad: double coins']);
+  button.click(); expect(pressed).toEqual(['double']);
+});
