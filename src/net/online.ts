@@ -32,6 +32,7 @@ export function createOnlineField(world: RaceWorld, id: number) {
   /** Server kart numbers in the order used here: the player first. */
   let order: number[] = [], cast: Snapshot['cast'] = [], phase: Phase = 'lobby', count = 0;
   let history: Snapshot[] = [], cursor = 0, seq = 0, sent = 0, resetting = false;
+  let boxes: number[] = [];
   /** Keys the server has not yet confirmed, by step number. */
   let pending: { seq: number; keys: number }[] = [];
 
@@ -40,14 +41,17 @@ export function createOnlineField(world: RaceWorld, id: number) {
   /** One predicted step of the player's own kart. */
   const predict = (me: Racer, keys: number) => {
     if (keys & RESET) { me.state = { ...world.ground.returnPose(me.index), stored: me.state.stored }; me.touching = false; }
-    const next = drive(me, keysToInput(keys), 1, 1, me.stats);
+    let input = keysToInput(keys), pace = 1;
+    // powers used on you slow or hold your prediction as they do on the server
+    if ((me.stone ?? 0) > 0) input = { ...input, steer: 0, drift: false, boost: false };
+    if ((me.slowed ?? 0) > 0) pace = 0.6;
+    const next = drive(me, input, 1, pace, me.stats);
     me.previous = next.returned ? next.state : me.state;
     me.state = next.state; me.index = next.index; me.touching = next.touching;
     return next;
   };
 
-  const racer = (from: Snapshot['karts'][number]): Racer =>
-    ({ state: from.state, previous: from.state, index: from.index, touching: from.touching, race: from.race, lane: 0, stuck: 0 });
+  const racer = (from: Snapshot['karts'][number]): Racer => ({ ...from, previous: from.state, lane: 0, stuck: 0 });
 
   /** Places the other karts at the moment `cursor` of the server's history. */
   const follow = () => {
@@ -68,6 +72,7 @@ export function createOnlineField(world: RaceWorld, id: number) {
     karts: [] as Racer[],
     returns: () => 0,
     cast: () => order.map((n) => cast[n]),
+    boxes: (): number[] => boxes,
     phase: () => phase,
     count: () => count,
     /** The server decides when the race starts and restarts. */
@@ -112,7 +117,11 @@ export function createOnlineField(world: RaceWorld, id: number) {
       // keep the others' clock a steady distance behind the newest word, easing rather than jumping
       const target = snap.step - BEHIND;
       cursor = Math.abs(target - cursor) > SLACK ? target : cursor + (target - cursor) * 0.1;
-      order.forEach((n, i) => { field.karts[i].race = snap.karts[n].race; });
+      boxes = snap.boxes;
+      order.forEach((n, i) => {
+        const { race, power, shield, slowed, stone, team } = snap.karts[n];
+        Object.assign(field.karts[i], { race, power, shield, slowed, stone, team });
+      });
 
       const me = field.karts[0], word = snap.karts[order[0]], used = snap.acks[id] ?? 0;
       pending = pending.filter((p) => p.seq > used);

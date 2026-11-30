@@ -34,7 +34,7 @@ test('menu, lobby, then the race when the host starts', () => {
   s.game.open(); expect(s.game.state().screen).toBe('menu');
   s.game.join('ws://x', 'Ana', 'bolt', 'new');
   expect([s.game.state().screen, s.game.state().code, s.game.state().isHost]).toEqual(['lobby', 'ZEUS-0001', true]);
-  s.game.configure({ laps: 1, bots: false }); expect(s.game.state().lobby!.settings.laps).toBe(1);
+  s.game.configure({ laps: 1, bots: false, items: false, teams: false }); expect(s.game.state().lobby!.settings.laps).toBe(1);
   s.game.start();
   expect(s.game.state().screen).toBe('race'); expect(s.used.at(-1)).toEqual(['bolt']);
   expect(s.game.countLabel()).toBe('3');
@@ -63,7 +63,7 @@ test('errors and a lost connection come back to the menu with a reason', () => {
   expect(s.game.state().screen).toBe('menu'); expect(s.game.state().message).toContain('server'); expect(s.used.at(-1)).toBeNull();
 });
 test('the next race, with someone new in it, is drawn with its own karts', () => {
-  const s = setup(); s.game.open(); s.game.join('ws://x', 'Ana', 'bolt', 'new'); s.game.configure({ laps: 1, bots: false }); s.game.start(); s.run(3.1);
+  const s = setup(); s.game.open(); s.game.join('ws://x', 'Ana', 'bolt', 'new'); s.game.configure({ laps: 1, bots: false, items: false, teams: false }); s.game.start(); s.run(3.1);
   s.say({ type: 'snapshot', ...s.room.snapshot(), phase: 'results' });
   const old = structuredClone(s.room.snapshot()), before = s.used.length;
   // a second person is in the next race

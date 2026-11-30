@@ -8,6 +8,7 @@ import type { DriveInput } from './input';
 import type { Limits } from './limits';
 import { distanceAlong, LAPS, startClock, startRace, stepRace, type Race } from './race';
 import { createDriveStep } from './step';
+import { createItems, teamOf, type Rider } from './items';
 import { STEP } from './time';
 
 /** Grid places as [metres behind the line, metres left of centre]. The player takes the first. */
@@ -23,7 +24,7 @@ const SEE_AHEAD = 14, IN_LINE = 3.2, PASS_BY = 3.8, WIDEST_LANE = 6.5, LANE_RATE
 const STUCK_SPEED = 4, WRONG_WAY = 2.2, STUCK_TIME = 2;
 const FINISHED_PACE = 0.7;
 
-export type Racer = {
+export type Racer = Rider & {
   state: KartState;
   /** The state one step before, for drawing between the two. */
   previous: KartState;
@@ -53,7 +54,10 @@ export function standings(karts: { race: Pick<Race, 'progress' | 'finished' | 't
  * All the karts of a race, stepped together: first the `humans` driven by keys (one, offline),
  * then the bots. The humans take the back of the grid.
  */
-export function createField(track: TrackModel, ground: Ground, limits: Limits, bots: number, humans = 1, laps = LAPS) {
+export function createField(
+  track: TrackModel, ground: Ground, limits: Limits, bots: number, humans = 1, laps = LAPS,
+  rules: { items?: boolean; teams?: boolean } = {},
+) {
   const drive = createDriveStep(track, ground, limits), spacing = track.length / track.samples.length;
   const beside = (index: number, lane: number): KartState => {
     const s = track.samples[index];
@@ -63,12 +67,14 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
     const [behind, lateral] = GRID[i], index = track.samples.length - Math.round(behind / spacing);
     const state = beside(index, lateral);
     const race = startRace(distanceAlong(track, state.x, state.z, index), track.length, laps);
-    return { state, previous: state, index, touching: false, race, lane: lateral, stuck: 0 };
+    return { state, previous: state, index, touching: false, race, lane: lateral, stuck: 0, ...(rules.teams ? { team: teamOf(i) } : {}) };
   };
   const grid = () => Array.from({ length: humans + bots }, (_, i) => onGrid(i));
   /** The skill and lane of the bot driving kart `i`, a human's too once they have left. */
   const botFor = (i: number) => BOTS[(i < humans ? i : i - humans) % BOTS.length];
-  let returns = 0;
+  let returns = 0, races = 0;
+  const powers = () => (rules.items ? createItems(track, 7 + races) : null);
+  let items = powers();
 
   /** Moves a bot's lane toward its own, or round the kart just ahead. */
   const steerRound = (karts: Racer[], i: number) => {
@@ -90,6 +96,8 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
 
   const field = {
     karts: grid(),
+    /** For each item box, seconds until it is back; empty without powers. */
+    boxes: (): number[] => items?.boxes() ?? [],
     /** Times any kart has been put back on the road without asking. */
     returns: () => returns,
     /** One fixed step of every kart: driving, bumping, then the race. */
@@ -99,11 +107,13 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
       const person = (i: number) => i < humans && !!held[i];
       // bots measure their lead or gap against the leading person
       const lead = Math.max(...karts.filter((_, i) => person(i)).map((k) => k.race.progress), -Infinity);
+      items?.step(karts, karts.map((_, i) => (person(i) ? held[i] : null)), STEP);
       karts.forEach((k, i) => {
-        const keys = person(i) ? held[i]! : botInput(track, k.state, k.index, k.lane);
+        const pressed = person(i) ? held[i]! : botInput(track, k.state, k.index, k.lane);
+        const keys = items ? items.keys(k, pressed) : pressed;
         const gap = Number.isFinite(lead) ? k.race.progress - lead : 0;
         const pace = person(i) ? 1 : k.race.finished ? FINISHED_PACE : botPace(gap, botFor(i).skill);
-        const next = drive(k, keys, hill, pace, k.stats);
+        const next = drive(k, keys, hill, pace * (items?.pace(k) ?? 1), k.stats);
         k.previous = next.returned ? next.state : k.state;
         k.state = next.state; k.index = next.index; k.touching = next.touching;
         if (next.returned) returns++;
@@ -136,6 +146,7 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
     /** Everyone back on the grid for a new race, each keeping their parts. */
     restart(): void {
       const stats = field.karts.map((k) => k.stats);
+      races++; items = powers();
       field.karts = grid(); returns = 0;
       field.karts.forEach((k, i) => { k.stats = stats[i]; });
     },

@@ -2,7 +2,7 @@
 import { createRaceHud } from '../src/viewer/raceHud';
 import type { RaceView } from '../src/viewer/raceView';
 
-const view: RaceView = { lap: 1, of: 3, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, preview: 0, ready: false, place: '1st', field: 1, finish: null };
+const view: RaceView = { lap: 1, of: 3, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, preview: 0, ready: false, item: null, team: null, place: '1st', field: 1, finish: null };
 const setup = () => {
   document.body.innerHTML = '<div id="race" hidden></div>';
   const root = document.getElementById('race')!, hud = createRaceHud(root);
@@ -29,7 +29,7 @@ test('an empty dial draws no arc', () => {
 });
 test('writes nothing when nothing changed', () => {
   const { root, hud } = setup();
-  const finish = { laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1, place: '1st', table: [{ name: 'Bolt Racer', time: '3:20.00', you: true }] };
+  const finish = { laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1, place: '1st', teams: null, table: [{ name: 'Bolt Racer', time: '3:20.00', you: true }] };
   hud.update({ ...view, finish });
   const seen = new MutationObserver(() => {});
   seen.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
@@ -39,7 +39,7 @@ test('writes nothing when nothing changed', () => {
 test('the finish card appears with the laps and goes away for a new race', () => {
   const { hud, $ } = setup();
   hud.update(view); expect($('finish').hidden).toBe(true);
-  hud.update({ ...view, finish: { laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1, place: '2nd', table: [
+  hud.update({ ...view, finish: { laps: ['1:10.00', '1:04.80', '1:05.20'], total: '3:20.00', fastest: 1, place: '2nd', teams: null, table: [
     { name: 'Neon Dart', time: '3:19.00', you: false }, { name: 'Bolt Racer', time: '3:20.00', you: true }] } });
   expect($('result').textContent).toBe('2nd');
   expect([...$('table').children].map((row) => [row.textContent, row.className])).toEqual([['1Neon Dart3:19.00', ''], ['2Bolt Racer3:20.00', 'you']]);

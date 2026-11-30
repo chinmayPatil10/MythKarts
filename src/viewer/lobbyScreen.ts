@@ -28,9 +28,12 @@ const MARKUP = `
   <h2 data-lobby="roomcode"></h2>
   <div class="row" data-lobby="invite"><input data-lobby="link" readonly aria-label="Link to this lobby"><button type="button" data-lobby="copy">Copy link</button></div>
   <ol data-lobby="players"></ol>
+  <p data-lobby="wins"></p>
   <div data-lobby="hostbox">
     <div class="row"><label>Laps <select data-lobby="laps"><option>1</option><option>3</option><option>5</option></select></label>
-    <label><input type="checkbox" data-lobby="bots"> Bots fill empty places</label></div>
+    <label><input type="checkbox" data-lobby="bots"> Bots</label>
+    <label><input type="checkbox" data-lobby="items"> Powers</label>
+    <label><input type="checkbox" data-lobby="teams"> Teams</label></div>
     <button type="button" class="main" data-lobby="start">Start race</button>
   </div>
   <p data-lobby="waiting"></p>
@@ -44,6 +47,7 @@ export function createLobbyScreen(root: HTMLElement, actions: LobbyActions, save
   const menu = find('menu'), room = find('room'), message = find('message'), players = find('players');
   const name = find<HTMLInputElement>('name'), code = find<HTMLInputElement>('code'), link = find<HTMLInputElement>('link');
   const laps = find<HTMLSelectElement>('laps'), bots = find<HTMLInputElement>('bots');
+  const items = find<HTMLInputElement>('items'), teams = find<HTMLInputElement>('teams');
   name.value = saved.name; code.value = saved.code;
   const on = (element: string, run: () => void) => find(element).addEventListener('click', run);
   on('quick', () => actions.join(name.value, 'quick'));
@@ -60,8 +64,8 @@ export function createLobbyScreen(root: HTMLElement, actions: LobbyActions, save
     link.select();
     void navigator.clipboard?.writeText(link.value).catch(() => { /* the link stays selected to copy by hand */ });
   });
-  const configure = () => actions.configure({ laps: Number(laps.value) as Settings['laps'], bots: bots.checked });
-  laps.addEventListener('change', configure); bots.addEventListener('change', configure);
+  const configure = () => actions.configure({ laps: Number(laps.value) as Settings['laps'], bots: bots.checked, items: items.checked, teams: teams.checked });
+  for (const box of [laps, bots, items, teams]) box.addEventListener('change', configure);
 
   let shown = '';
   return {
@@ -85,6 +89,9 @@ export function createLobbyScreen(root: HTMLElement, actions: LobbyActions, save
       }));
       find('hostbox').hidden = !state.isHost || lobby.public;
       laps.value = String(lobby.settings.laps); bots.checked = lobby.settings.bots;
+      items.checked = lobby.settings.items; teams.checked = lobby.settings.teams;
+      const [gods, titans] = lobby.wins ?? [0, 0];
+      find('wins').textContent = lobby.settings.teams || gods || titans ? `Gods ${gods} – ${titans} Titans` : '';
       find('waiting').hidden = state.isHost && !lobby.public;
       find('waiting').textContent = lobby.public ? 'The race starts in a few seconds.' : 'Waiting for the host to start.';
     },

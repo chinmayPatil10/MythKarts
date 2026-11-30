@@ -8,7 +8,7 @@ const ARC = 'M31.6 116.4A60 60 0 1 1 116.4 116.4';
 const MARKUP = `
 <div class="tl"><div class="lapcard"><i></i><i></i><small>LAP</small><b data-race="lap"><span>1</span><em>/${LAPS}</em></b></div><div class="placecard" data-race="place" hidden></div></div>
 <div class="tc"><div class="timepill"><b data-race="time">0:00.0</b></div></div>
-<div class="tr"><div class="bestcard"><small>BEST LAP</small><b data-race="best">–:––</b></div></div>
+<div class="tr"><div class="bestcard"><small>BEST LAP</small><b data-race="best">–:––</b></div><div class="itemcard" data-race="item" hidden><b></b><kbd>E</kbd></div></div>
 <div class="br">
   <div class="dial">
     <svg viewBox="0 0 148 148" aria-hidden="true"><path class="rail" d="${ARC}"/><path data-race="arc" d="${ARC}" pathLength="100" stroke-dasharray="0 100" visibility="hidden"/></svg>
@@ -22,6 +22,7 @@ const MARKUP = `
   <div data-race="laps"></div>
   <p class="sum"><span>Total</span><b data-race="total"></b></p>
   </div><ol data-race="table"></ol></div>
+  <div class="teams" data-race="teams" hidden></div>
   <div class="earned" data-race="earned" hidden></div>
   <div class="again">Enter race again · Backspace menu</div>
 </div>
@@ -60,9 +61,14 @@ export function createRaceHud(root: HTMLElement) {
           if (block.style.getPropertyValue(name) !== reach(end)) block.style.setProperty(name, reach(end));
       });
       if (changed(view, 'ready')) label.textContent = view.ready ? 'SHIFT' : 'BOOST';
-      if (changed(view, 'place') || changed(view, 'field')) {
+      if (changed(view, 'place') || changed(view, 'field') || changed(view, 'team')) {
         place.hidden = view.field < 2;
-        place.textContent = `${view.place} / ${view.field}`;
+        place.textContent = `${view.place} / ${view.field}${view.team ? ` · ${view.team}` : ''}`;
+      }
+      if (changed(view, 'item')) {
+        const card = find('item');
+        card.hidden = !view.item;
+        card.querySelector('b')!.textContent = view.item ?? '';
       }
       const finishNow = JSON.stringify(view.finish);
       if (finishNow !== finishShown) {
@@ -79,6 +85,9 @@ export function createRaceHud(root: HTMLElement) {
             return row;
           }));
           total.textContent = view.finish.total;
+          const teams = find('teams');
+          teams.hidden = !view.finish.teams;
+          teams.textContent = view.finish.teams ?? '';
           result.textContent = view.finish.place;
           table.replaceChildren(...view.finish.table.map((entry, i) => {
             const row = document.createElement('li');

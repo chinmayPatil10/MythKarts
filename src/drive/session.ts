@@ -10,6 +10,8 @@ import { isBoosting, NO_DRIFT } from './drift';
 import { createEffects, kartPoints } from './effects';
 import { createField, standings, type Field } from './field';
 import { createGround } from './ground';
+import { createItemVisuals } from './itemVisuals';
+import { LAPS } from './race';
 import { STEP } from './handling';
 import { DEFAULT_SETTINGS, type DriveInput, type DriveSettings } from './input';
 import { createKartView, type KartView } from './kartView';
@@ -20,16 +22,19 @@ const MAX_FRAME = 0.1;
 const BOT_ORDER = [0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11];
 
 /** The race as played: the field stepped at a fixed rate, its karts drawn, and the chase camera on the player. */
-export function createDrive(track: TrackModel, heights: HeightField, water: WaterModel, options: { bots?: number } = {}) {
+export function createDrive(track: TrackModel, heights: HeightField, water: WaterModel, options: { bots?: number; items?: boolean } = {}) {
   const ground = createGround(track, heights, water), chase = createChaseCamera(heights);
-  const local = createField(track, ground, createLimits(track, water), options.bots ?? 0);
+  /** The offline race's rules; a change takes effect at the next restart. */
+  const rules = { items: !!options.items, teams: false };
+  const local = createField(track, ground, createLimits(track, water), options.bots ?? 0, 1, LAPS, rules);
   /** The karts being driven and drawn: the offline race, or an online one. */
-  type Karts = Pick<Field, 'karts' | 'step' | 'go' | 'restart' | 'putBack'>;
+  type Karts = Pick<Field, 'karts' | 'step' | 'go' | 'restart' | 'putBack' | 'boxes'>;
   let field: Karts = local;
   const group = new Group(), others = new Group();
   group.name = 'player'; others.name = 'bots';
   group.visible = others.visible = false;
-  const effects = createEffects();
+  const effects = createEffects(), powers = createItemVisuals(track);
+  powers.group.visible = false;
 
   let views: KartView[] = [];
   /** Gives the karts these designs, the player's first. */
@@ -72,6 +77,11 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     others,
     /** Sparks, which live in world space: add to the scene beside `group`. */
     extras: effects.sparks,
+    /** Item boxes and power effects: add to the scene too. */
+    powers: powers.group,
+    rules,
+    /** The karts being driven. */
+    get field() { return field; },
     settings: { ...DEFAULT_SETTINGS } as DriveSettings,
     /** The player's kart, race and place. */
     get state() { return me().state; },
@@ -120,7 +130,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     /** Times the player has hit a wall. */
     get hits() { return hits; },
     enter(camera: PerspectiveCamera): void {
-      group.visible = others.visible = effects.sparks.visible = true;
+      group.visible = others.visible = effects.sparks.visible = powers.group.visible = true;
       snap = true;
       draw(1, 0, camera);
       follow(camera, this.settings, 0);
@@ -128,7 +138,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     },
     /** Hides the karts and stops the player's, keeping its place and direction. The race pauses. */
     leave(): void {
-      group.visible = others.visible = effects.sparks.visible = false;
+      group.visible = others.visible = effects.sparks.visible = powers.group.visible = false;
       pending = 0;
       calm();
       if (field !== local) return; // an online kart is the server's business
@@ -153,6 +163,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       // a waiting kart's wheels still turn to the steering
       field.karts.forEach((k, i) => views[i].kart.update(frame, k.state.speed, k.state.steer));
       effects.update(frame, views[0].kart.group, me().state, camera.position);
+      powers.update(frame, field.boxes(), field.karts, views.map((v) => v.group));
       follow(camera, this.settings, frame);
       snap = false;
     },

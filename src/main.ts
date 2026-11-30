@@ -57,8 +57,8 @@ function start(r: WebGLRenderer) {
   const showcase = createShowcase(world.track);
   scene.add(showcase.group);
 
-  const drive = createDrive(world.track, world.heights, world.water, { bots: 7 });
-  scene.add(drive.group, drive.others, drive.extras);
+  const drive = createDrive(world.track, world.heights, world.water, { bots: 7, items: true });
+  scene.add(drive.group, drive.others, drive.extras, drive.powers);
   const speedLines = document.getElementById('lines')!;
   const driveKeys = createDriveKeys();
   const normalFov = camera.fov;
@@ -176,6 +176,7 @@ function start(r: WebGLRenderer) {
   function pressFlow(code: string) {
     if (flow.screen === 'title' && code === 'KeyO' && !inGarage) return online.open();
     if (flow.screen === 'title' && code === 'KeyG') { inGarage = !inGarage; return; }
+    if (flow.screen === 'title' && code === 'KeyT' && !inGarage) { drive.rules.teams = !drive.rules.teams; return; }
     if (inGarage) {
       // only the kart can be changed while the garage is open
       if (code === 'Backspace' || code === 'Escape') inGarage = false;
@@ -286,8 +287,9 @@ function start(r: WebGLRenderer) {
       for (const { laps } = drive.race; !racing && lapsOffered < laps.length; lapsOffered++)
         if (bestLap.offer(laps[lapsOffered])) raceHud.pulseBest();
       const names = racing ? online.field()!.cast().map((c) => c.name) : null;
-      const karts = names ? drive.karts.map((k, i) => ({ ...k, name: names[i] })) : drive.karts;
-      raceHud.update(raceView(drive.race, drive.state, bestLap.get(), karts));
+      const karts = drive.karts.map((k, i) => ({ ...k, name: names?.[i] ?? k.name, team: drive.field.karts[i].team }));
+      const { power, team } = drive.field.karts[0];
+      raceHud.update(raceView(drive.race, { ...drive.state, power, team }, bestLap.get(), karts));
       // each finished race pays once
       if (!drive.race.finished) paid = 0;
       else if (!paid) paid = garage.reward(drive.position);
@@ -305,7 +307,7 @@ function start(r: WebGLRenderer) {
     const chosen = ROSTER[flow.choice];
     lobbyScreen.show(online.state());
     garageScreen.show(mode === 'title' && inGarage ? ROSTER[flow.choice].id : null);
-    screens.title(mode === 'title' && online.state().screen === 'off' && !inGarage ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length } : null);
+    screens.title(mode === 'title' && online.state().screen === 'off' && !inGarage ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length, teams: drive.rules.teams } : null);
     screens.count(mode !== 'drive' ? null : racing ? online.countLabel() : countLabel(flow));
     hud.place(panelShown(mode, statsAsked), mode === 'drive');
     speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, isBoosting(drive.state)) : 0);

@@ -128,6 +128,10 @@
       #garage .row { display: flex; gap: 6px; margin-top: 6px; }
       #garage .row input { flex: 1; min-width: 0; cursor: text; }
       #garage .row button { font-size: 13px; }
+      #race .itemcard { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; padding: 8px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--orange); white-space: nowrap; }
+      #race .itemcard b { font-size: 18px; }
+      #race .itemcard kbd { font: inherit; font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: #fff; }
+      #race .finish .teams { margin-top: 10px; text-align: center; font-size: 22px; }
       .no-webgl { max-width: 32rem; margin: 20vh auto 0; padding: 1.5rem; background: #fff; color: #1d2b53; border-radius: 12px; font-size: 1.1rem; line-height: 1.5; }
     </style>
   </head>
@@ -150,7 +154,7 @@
       <div class="lap" data-hud="lap-row"><span data-hud="lap">Lap 1 · 0:00.00</span></div>
       <div class="lap" data-hud="karts" hidden></div>
       <div class="lap" data-hud="drive" hidden></div>
-      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · N next kart · M kart speed<br />3 race · Space drift · Shift boost · R back to road<br />H stats · Backspace menu<br />Z/X C/V camera · [ ] hills</div>
+      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · N next kart · M kart speed<br />3 race · Space drift · Shift boost · E power · R back to road<br />H stats · Backspace menu<br />Z/X C/V camera · [ ] hills</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

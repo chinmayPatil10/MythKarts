@@ -2,8 +2,8 @@ import { keysToInput, inputToKeys, parseClientMessage } from '../src/net/protoco
 
 test('held keys travel as one small number', () => {
   const input = { throttle: true, brake: false, steer: -1 as const, drift: true, boost: false };
-  expect(keysToInput(inputToKeys(input))).toEqual(input);
-  expect(keysToInput(inputToKeys({ throttle: false, brake: true, steer: 1, boost: true }))).toEqual({ throttle: false, brake: true, steer: 1, drift: false, boost: true });
+  expect(keysToInput(inputToKeys(input))).toEqual({ ...input, item: false });
+  expect(keysToInput(inputToKeys({ throttle: false, brake: true, steer: 1, boost: true }))).toEqual({ throttle: false, brake: true, steer: 1, drift: false, boost: true, item: false });
 });
 test('good messages are read', () => {
   expect(parseClientMessage('{"type":"join","name":"Ana","kart":"bolt","room":"quick"}')).toEqual({ type: 'join', name: 'Ana', kart: 'bolt', room: 'quick' });
@@ -21,8 +21,8 @@ test('names and karts are tidied', () => {
   expect(read('   ', 'helios')).toEqual({ type: 'join', name: 'Racer', kart: 'helios', room: 'new' });
 });
 test('host settings and room codes are checked', () => {
-  expect(parseClientMessage('{"type":"settings","laps":5,"bots":false}')).toEqual({ type: 'settings', laps: 5, bots: false });
-  expect(parseClientMessage('{"type":"settings","laps":2,"bots":false}')).toBeNull();
+  expect(parseClientMessage('{"type":"settings","laps":5,"bots":false,"items":true,"teams":false}')).toEqual({ type: 'settings', laps: 5, bots: false, items: true, teams: false });
+  expect(parseClientMessage('{"type":"settings","laps":2,"bots":false,"items":true,"teams":false}')).toBeNull();
   expect(parseClientMessage('{"type":"join","name":"A","kart":"bolt","room":"../x"}')).toBeNull();
   expect(parseClientMessage('{"type":"join","name":"A","kart":"bolt","room":"zeus-4821"}')).not.toBeNull();
 });

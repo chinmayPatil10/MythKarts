@@ -1,5 +1,6 @@
 import { BOOST_CAPACITY, BOOST_TOP, boostFor, type DriftState } from '../drive/drift';
 import { standings } from '../drive/field';
+import { POWERS, TEAM_NAMES, teamScores, type PowerId } from '../drive/items';
 import { currentLap, type Race } from '../drive/race';
 
 export const BLOCKS = 5;
@@ -23,14 +24,25 @@ export type RaceView = {
   preview: number;
   /** There is boost to spend. */
   ready: boolean;
+  /** The power you hold and your team's name, if any. */
+  item: string | null;
+  team: string | null;
   /** Your place, and how many are racing. */
   place: string;
   field: number;
-  finish: null | { laps: string[]; total: string; fastest: number; place: string; table: ResultRow[] };
+  finish: null | { laps: string[]; total: string; fastest: number; place: string; table: ResultRow[]; teams: string | null };
 };
 export type ResultRow = { name: string; time: string; you: boolean };
 /** A kart as the results need it. */
-export type Entry = { name: string; race: Race };
+export type Entry = { name: string; race: Race; team?: number };
+
+/** Which team is ahead on these places, and by what score. */
+function teamResult(order: number[], karts: Entry[]): string | null {
+  if (karts[0].team === undefined) return null;
+  const [gods, titans] = teamScores(order, karts.map((k) => k.team!));
+  if (gods === titans) return `Draw ${gods} – ${titans}`;
+  return `${TEAM_NAMES[gods > titans ? 0 : 1]} win ${Math.max(gods, titans)} – ${Math.min(gods, titans)}`;
+}
 
 /** 1st, 2nd, 3rd, 4th… */
 export function ordinal(n: number): string {
@@ -62,9 +74,13 @@ export const hudScale = (width: number, height: number): number =>
 const total = (race: Race): string => formatTime(race.laps.reduce((sum, lap) => sum + lap, 0), 2);
 
 /** `karts` is everyone racing, you first. */
-export function raceView(race: Race, kart: DriftState & { speed: number }, best: number | null, karts: Entry[] = [{ name: '', race }]): RaceView {
+export function raceView(
+  race: Race, kart: DriftState & { speed: number; power?: PowerId; team?: number }, best: number | null, karts: Entry[] = [{ name: '', race }],
+): RaceView {
   const speed = Math.abs(kart.speed), order = standings(karts), place = ordinal(order.indexOf(0) + 1);
   return {
+    item: POWERS.find((p) => p.id === kart.power)?.name ?? null,
+    team: kart.team === undefined ? null : TEAM_NAMES[kart.team],
     place,
     field: karts.length,
     lap: currentLap(race),
@@ -80,6 +96,7 @@ export function raceView(race: Race, kart: DriftState & { speed: number }, best:
       total: total(race),
       fastest: race.laps.indexOf(Math.min(...race.laps)),
       place,
+      teams: teamResult(order, karts),
       table: order.map((i) => ({ name: karts[i].name, time: karts[i].race.finished ? total(karts[i].race) : 'racing', you: i === 0 })),
     } : null,
   };

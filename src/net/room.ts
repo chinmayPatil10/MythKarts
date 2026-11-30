@@ -1,4 +1,5 @@
 import { createField, standings, type Field, type Racer } from '../drive/field';
+import { teamScores } from '../drive/items';
 import type { DriveInput } from '../drive/input';
 import { STEP } from '../drive/time';
 import { parseBuild, statsFor } from '../karts/custom';
@@ -7,12 +8,14 @@ import { keysToInput, RESET } from './protocol';
 import type { RaceWorld } from './raceWorld';
 
 export type Phase = 'lobby' | 'countdown' | 'racing' | 'results';
-export type Settings = { laps: 1 | 3 | 5; bots: boolean };
+export type Settings = { laps: 1 | 3 | 5; bots: boolean; items: boolean; teams: boolean };
 export type Lobby = {
   host: number; phase: Phase; settings: Settings;
   /** A quick play room, which starts by itself. */
   public: boolean;
   players: { id: number; name: string; kart: string; score: number }[];
+  /** Races each team has won. */
+  wins: number[];
 };
 export type Snapshot = {
   phase: Phase;
@@ -22,7 +25,9 @@ export type Snapshot = {
   step: number;
   /** Who drives what, by kart number: a kart design and, for a person, their id and name. */
   cast: { kart: string; id: number | null; name: string; build?: string }[];
-  karts: Pick<Racer, 'state' | 'index' | 'touching' | 'race'>[];
+  karts: Pick<Racer, 'state' | 'index' | 'touching' | 'race' | 'power' | 'shield' | 'slowed' | 'stone' | 'team'>[];
+  /** For each item box, seconds until it is back. */
+  boxes: number[];
   /** For each player id, the last of their numbered steps the server has used. */
   acks: Record<number, number>;
   /** Kart numbers from first place to last. */
@@ -44,7 +49,8 @@ const idle: DriveInput = { throttle: false, brake: false, steer: 0 };
 /** One race room: who is in it, and the race the server referees. It knows nothing of the network. */
 export function createRoom(world: RaceWorld, options: { public?: boolean } = {}) {
   const players: Player[] = [];
-  let settings: Settings = { laps: 3, bots: true };
+  let settings: Settings = { laps: 3, bots: true, items: true, teams: false };
+  const wins = [0, 0];
   let nextId = 1, phase: Phase = 'lobby', count = 0, pending = 0, steps = 0, sinceFirst = 0;
   let field: Field | null = null;
   /** The people in the running race, by kart number; null once they have left. */
@@ -60,13 +66,13 @@ export function createRoom(world: RaceWorld, options: { public?: boolean } = {})
     field: () => field,
     empty: () => players.length === 0,
     lobby: (): Lobby => ({
-      host: players[0]?.id ?? 0, phase, settings, public: !!options.public,
+      host: players[0]?.id ?? 0, phase, settings, public: !!options.public, wins: [...wins],
       players: players.map(({ id, name, kart, score }) => ({ id, name, kart, score })),
     }),
     /** The host's choices for the next race. */
     configure(id: number, next: Settings): boolean {
       if (players[0]?.id !== id || phase === 'countdown' || phase === 'racing') return false;
-      settings = { laps: next.laps, bots: next.bots };
+      settings = { laps: next.laps, bots: next.bots, items: next.items, teams: next.teams };
       return true;
     },
     /** The new player's id, or null if the room is full or racing. */
@@ -89,7 +95,7 @@ export function createRoom(world: RaceWorld, options: { public?: boolean } = {})
     start(id: number): boolean {
       if (players[0]?.id !== id || phase === 'countdown' || phase === 'racing') return false;
       const bots = settings.bots ? SEATS - players.length : 0;
-      field = createField(world.track, world.ground, world.limits, bots, players.length, settings.laps);
+      field = createField(world.track, world.ground, world.limits, bots, players.length, settings.laps, settings);
       seats = [...players];
       const others = free();
       cast = [
@@ -138,7 +144,12 @@ export function createRoom(world: RaceWorld, options: { public?: boolean } = {})
         if (people.every((k) => k.race.finished) || sinceFirst >= GRACE) {
           phase = 'results';
           // people score by their place among everyone
-          standings(field.karts).forEach((kart, place) => { const p = seats[kart]; if (p) p.score += POINTS[place]; });
+          const order = standings(field.karts);
+          order.forEach((kart, place) => { const p = seats[kart]; if (p) p.score += POINTS[place]; });
+          if (field.karts[0].team !== undefined) {
+            const [gods, titans] = teamScores(order, field.karts.map((k) => k.team!));
+            if (gods !== titans) wins[gods > titans ? 0 : 1]++;
+          }
         }
       }
     },
@@ -146,7 +157,8 @@ export function createRoom(world: RaceWorld, options: { public?: boolean } = {})
       const karts = field?.karts ?? [];
       return {
         phase, count, step: steps, cast,
-        karts: karts.map(({ state, index, touching, race }) => ({ state, index, touching, race })),
+        karts: karts.map(({ state, index, touching, race, power, shield, slowed, stone, team }) => ({ state, index, touching, race, power, shield, slowed, stone, team })),
+        boxes: field?.boxes() ?? [],
         acks: Object.fromEntries(players.map((p) => [p.id, p.acked])),
         order: standings(karts),
       };

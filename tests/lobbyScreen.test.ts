@@ -15,7 +15,7 @@ const setup = () => {
 };
 const lobby: OnlineState = {
   screen: 'lobby', message: '', code: 'ZEUS-4821', me: 1, isHost: true,
-  lobby: { host: 1, phase: 'lobby', public: false, settings: { laps: 3, bots: true }, players: [{ id: 1, name: '<b>Ana</b>', kart: 'bolt', score: 10 }, { id: 2, name: 'Ben', kart: 'pod', score: 18 }] },
+  lobby: { host: 1, phase: 'lobby', public: false, settings: { laps: 3, bots: true, items: true, teams: false }, wins: [0, 0], players: [{ id: 1, name: '<b>Ana</b>', kart: 'bolt', score: 10 }, { id: 2, name: 'Ben', kart: 'pod', score: 18 }] },
 };
 
 test('the menu joins quick play, a new lobby or a typed code with the typed name', () => {
@@ -39,7 +39,7 @@ test('the lobby lists players by score, as plain text, with host controls for th
   expect($('hostbox').hidden).toBe(false);
   $<HTMLSelectElement>('laps').value = '5'; $('laps').dispatchEvent(new Event('change'));
   $('start').click(); $('leave').click();
-  expect(calls).toEqual([{ laps: 5, bots: true }, 'start', 'back']);
+  expect(calls).toEqual([{ laps: 5, bots: true, items: true, teams: false }, 'start', 'back']);
   screen.show({ ...lobby, isHost: false }); expect($('hostbox').hidden).toBe(true); expect($('waiting').hidden).toBe(false);
 });
 test('the link names the room, and the server address follows the page', () => {

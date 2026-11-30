@@ -72,15 +72,15 @@ test('a room everyone has left goes back to waiting, so new players can join', (
 });
 test('the host sets laps and bots between races; others cannot', () => {
   const room = createRoom(world), a = room.join('A', 'bolt')!, b = room.join('B', 'pod')!;
-  expect(room.configure(b, { laps: 1, bots: false })).toBe(false);
-  expect(room.configure(a, { laps: 1, bots: false })).toBe(true);
-  expect(room.lobby().settings).toEqual({ laps: 1, bots: false });
+  expect(room.configure(b, { laps: 1, bots: false, items: false, teams: false })).toBe(false);
+  expect(room.configure(a, { laps: 1, bots: false, items: false, teams: false })).toBe(true);
+  expect(room.lobby().settings).toEqual({ laps: 1, bots: false, items: false, teams: false });
   room.start(a); expect(room.snapshot().karts.length).toBe(2); expect(room.snapshot().karts[0].race.total).toBe(1);
-  run(room, 4); expect(room.configure(a, { laps: 5, bots: true })).toBe(false);
+  run(room, 4); expect(room.configure(a, { laps: 5, bots: true, items: true, teams: false })).toBe(false);
 });
 test('people score by place after each race, and the scores add up', () => {
   const room = createRoom(world), a = room.join('A', 'bolt')!, b = room.join('B', 'pod')!;
-  room.configure(a, { laps: 1, bots: false });
+  room.configure(a, { laps: 1, bots: false, items: false, teams: false });
   for (let race = 1; race <= 2; race++) {
     room.start(a); run(room, 3.1);
     let seqA = 0, seqB = 0;
