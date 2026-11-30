@@ -1,3 +1,5 @@
+import { cuesFor, type Moment } from './audio/cues';
+import { createSound } from './audio/sound';
 import { PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { TOUR_SPEED } from './config';
 import { isBoosting } from './drive/drift';
@@ -94,6 +96,18 @@ function start(r: WebGLRenderer) {
   }, { name: playerName.get() ?? '', code: invite });
   if (invite) online.open(); // opened from a friend's link
 
+  const sound = createSound(() => new AudioContext(), createMemory('myth-karts-muted', () => window.localStorage));
+  const muteButton = document.getElementById('mute')!;
+  const showMute = () => {
+    muteButton.textContent = sound.muted() ? '🔇' : '🔊';
+    muteButton.setAttribute('aria-pressed', String(sound.muted()));
+  };
+  showMute();
+  muteButton.addEventListener('click', () => { sound.unlock(); sound.toggle(); showMute(); muteButton.blur(); });
+  window.addEventListener('pointerdown', () => sound.unlock());
+  /** What the last frame sounded from. */
+  let heard: Moment = { count: null, power: undefined, hits: 0, finished: false, screen: '' };
+
   let mode: ViewMode = 'title';
   let tourStart = performance.now();
   const viewBeforeKarts = createViewMemory();
@@ -124,6 +138,8 @@ function start(r: WebGLRenderer) {
   window.addEventListener('keydown', (e) => {
     // typing in a box is not driving
     if (e.target instanceof HTMLElement && e.target.matches('input, select')) return;
+    sound.unlock();
+    if (e.code === 'KeyM' && isPlainKey(e)) { sound.toggle(); showMute(); }
     // keys the game uses must not scroll or navigate the page
     if (takesFromPage(e)) e.preventDefault();
     if (online.state().screen !== 'off') {
@@ -158,7 +174,7 @@ function start(r: WebGLRenderer) {
     if (view === 'fly' && mode !== 'fly') { mode = 'fly'; fly.syncFromCamera(); }
     if (view) showcase.setCount(0);
     if (e.code === 'KeyK' && isPlainKey(e)) cycleKarts();
-    if (e.code === 'KeyM' && isPlainKey(e)) measureKarts();
+    if (e.code === 'KeyP' && isPlainKey(e)) measureKarts();
     if (e.code === 'KeyN' && isPlainKey(e) && mode === 'karts') showcase.next();
   });
 
@@ -310,6 +326,17 @@ function start(r: WebGLRenderer) {
     screens.title(mode === 'title' && online.state().screen === 'off' && !inGarage ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length, teams: drive.rules.teams } : null);
     screens.count(mode !== 'drive' ? null : racing ? online.countLabel() : countLabel(flow));
     hud.place(panelShown(mode, statsAsked), mode === 'drive');
+    const driving = mode === 'drive', kart = drive.state;
+    const moment: Moment = {
+      count: driving ? (racing ? online.countLabel() : countLabel(flow)) : null,
+      power: driving ? drive.field.karts[0]?.power : undefined,
+      hits: driving ? drive.hits : 0,
+      finished: driving && drive.race.finished,
+      screen: `${mode}:${online.state().screen}:${flow.choice}:${inGarage}`,
+    };
+    for (const cue of cuesFor(heard, moment)) sound.cue(cue);
+    heard = moment;
+    sound.update({ driving, speed: kart.speed, drifting: kart.drift !== 0, boosting: isBoosting(kart) });
     speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, isBoosting(drive.state)) : 0);
     world.tiles.update(camera.position);
     world.followSun(target);

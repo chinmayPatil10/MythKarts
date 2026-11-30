@@ -132,6 +132,7 @@
       #race .itemcard b { font-size: 18px; }
       #race .itemcard kbd { font: inherit; font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: #fff; }
       #race .finish .teams { margin-top: 10px; text-align: center; font-size: 22px; }
+      #mute { position: fixed; left: 14px; bottom: 14px; z-index: 3; width: 46px; height: 46px; font-size: 20px; background: #fff; border: 3px solid #1d2b53; border-radius: 50%; box-shadow: 0 4px 0 #1d2b53; cursor: pointer; }
       .no-webgl { max-width: 32rem; margin: 20vh auto 0; padding: 1.5rem; background: #fff; color: #1d2b53; border-radius: 12px; font-size: 1.1rem; line-height: 1.5; }
     </style>
   </head>
@@ -142,6 +143,7 @@
     <div id="screens"></div>
     <div id="lobby"></div>
     <div id="garage"></div>
+    <button type="button" id="mute" aria-label="Mute" title="Mute (M)">🔊</button>
     <div id="hud" aria-live="off">
       <dl>
         <dt>Load</dt><dd data-hud="load">…</dd>
@@ -154,7 +156,7 @@
       <div class="lap" data-hud="lap-row"><span data-hud="lap">Lap 1 · 0:00.00</span></div>
       <div class="lap" data-hud="karts" hidden></div>
       <div class="lap" data-hud="drive" hidden></div>
-      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · N next kart · M kart speed<br />3 race · Space drift · Shift boost · E power · R back to road<br />H stats · Backspace menu<br />Z/X C/V camera · [ ] hills</div>
+      <div class="keys">1 tour · 2 fly · WASD/QE + drag · Shift fast<br />K karts · N next kart · P kart speed · M mute<br />3 race · Space drift · Shift boost · E power · R back to road<br />H stats · Backspace menu<br />Z/X C/V camera · [ ] hills</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
