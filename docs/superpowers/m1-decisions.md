@@ -99,4 +99,5 @@ The owner asked for all remaining tickets, kept local. They chose the small `ws`
 - Touch controls on a real device.
 - Online play between separate machines (checked with one browser and a local server).
 - Ad calls against the real portal scripts.
-- The security notice npm printed when `ws` was added has not been looked into.
+
+`npm audit --omit=dev` finds nothing in what the game and server run on. The full audit lists 6 notices (2 critical) in the build and test tools (Vite and Vitest and what they use). Fixing them means a major Vitest upgrade, which has not been done.
