@@ -46,7 +46,7 @@ test('the finish card appears with the laps and goes away for a new race', () =>
   expect($('finish').hidden).toBe(false);
   expect([...$('finish').querySelectorAll('[data-lap]')].map((e) => e.classList.contains('fastest'))).toEqual([false, true, false]);
   expect([...$('finish').querySelectorAll('[data-lap] b')].map((e) => e.textContent)).toEqual(['1:10.00', '1:04.80', '1:05.20']);
-  expect($('total').textContent).toBe('3:20.00'); expect($('finish').textContent).toContain('Enter race again');
+  expect($('total').textContent).toBe('3:20.00'); expect($('finish').textContent).toContain('Race again · Enter');
   hud.update(view); expect($('finish').hidden).toBe(true);
 });
 test('the note shows once, for five seconds', () => {
@@ -76,4 +76,11 @@ test('your place shows only when there is someone to race', () => {
   const { hud, $ } = setup();
   hud.update(view); expect($('place').hidden).toBe(true);
   hud.update({ ...view, place: '3rd', field: 8 }); expect([$('place').hidden, $('place').textContent]).toEqual([false, '3rd / 8']);
+});
+test('the finish card can be used by tapping', () => {
+  document.body.innerHTML = '<div id="race"></div>';
+  const root = document.getElementById('race')!, pressed: string[] = [];
+  createRaceHud(root, (code) => pressed.push(code));
+  root.querySelector<HTMLElement>('[data-race="again"]')!.click(); root.querySelector<HTMLElement>('[data-race="menu"]')!.click();
+  expect(pressed).toEqual(['Enter', 'Backspace']);
 });

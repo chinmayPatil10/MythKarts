@@ -67,7 +67,8 @@ function start(r: WebGLRenderer) {
   const speedLines = document.getElementById('lines')!;
   const driveKeys = createDriveKeys();
   const normalFov = camera.fov;
-  const raceHud = createRaceHud(document.getElementById('race')!);
+  // the finish card's buttons stand for keys
+  const raceHud = createRaceHud(document.getElementById('race')!, (code) => (online.state().screen === 'race' ? online.key(code) : pressFlow(code)));
   const bestLap = createBestLap(() => window.localStorage);
   /** Laps of this race already offered as the best. */
   let lapsOffered = 0;

@@ -60,7 +60,9 @@
       #race .finish p { display: flex; justify-content: space-between; margin: 0; padding: 6px 10px; border-radius: 10px; font-size: 22px; }
       #race .finish p.fastest { background: var(--sun); }
       #race .finish p.sum { margin-top: 6px; border-top: 3px solid var(--ink); border-radius: 0; padding-top: 10px; font-size: 26px; }
-      #race .finish .again { margin-top: 12px; padding: 9px; background: var(--ink); color: #fff; border-radius: 12px; text-align: center; font-size: 17px; }
+      #race .finish .again { display: flex; gap: 10px; margin-top: 12px; }
+      #race .finish .again button { flex: 1; pointer-events: auto; font: inherit; font-size: 16px; padding: 10px; background: var(--ink); color: #fff; border: 0; border-radius: 12px; cursor: pointer; }
+      #race .finish .again button:first-child { background: var(--orange); }
       #race > .note { bottom: 18px; left: 50%; transform: translateX(-50%) scale(var(--s)); transform-origin: bottom center; white-space: nowrap; padding: 7px 16px; background: var(--ink); color: #fff; border-radius: 20px; font-size: 14px; font-weight: 500; }
       #race .placecard { margin-top: 14px; display: inline-block; padding: 6px 16px; background: var(--ink); color: #fff; border-radius: 14px; box-shadow: 0 5px 0 var(--orange); font-size: 24px; }
       #race .finish .columns { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; align-items: start; }

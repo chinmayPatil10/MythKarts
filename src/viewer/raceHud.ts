@@ -24,13 +24,17 @@ const MARKUP = `
   </div><ol data-race="table"></ol></div>
   <div class="teams" data-race="teams" hidden></div>
   <div class="earned" data-race="earned" hidden></div>
-  <div class="again">Enter race again · Backspace menu</div>
+  <div class="again"><button type="button" data-race="again">Race again · Enter</button><button type="button" data-race="menu">Menu · Backspace</button></div>
 </div>
 <div class="note" data-race="note" hidden>H for stats and keys</div>`;
 
 /** The race screen's page elements. Only values that have changed are written. */
-export function createRaceHud(root: HTMLElement) {
+export function createRaceHud(root: HTMLElement, press: (code: string) => void = () => {}) {
   root.innerHTML = MARKUP;
+  for (const [name, code] of [['again', 'Enter'], ['menu', 'Backspace']]) {
+    const button = root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
+    button.addEventListener('click', () => { button.blur(); press(code); });
+  }
   const find = (name: string) => root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
   const of = find('lap').querySelector('em')!, lap = find('lap').querySelector('span')!, time = find('time'), best = find('best'), speed = find('speed');
   const arc = find('arc'), blocks = [...find('blocks').children] as HTMLElement[], label = find('label');
