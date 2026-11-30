@@ -62,3 +62,15 @@ test('errors and a lost connection come back to the menu with a reason', () => {
   s.game.join('ws://x', 'Ana', 'bolt', 'new'); s.game.start(); s.drop();
   expect(s.game.state().screen).toBe('menu'); expect(s.game.state().message).toContain('server'); expect(s.used.at(-1)).toBeNull();
 });
+test('the next race, with someone new in it, is drawn with its own karts', () => {
+  const s = setup(); s.game.open(); s.game.join('ws://x', 'Ana', 'bolt', 'new'); s.game.configure({ laps: 1, bots: false }); s.game.start(); s.run(3.1);
+  s.say({ type: 'snapshot', ...s.room.snapshot(), phase: 'results' });
+  const old = structuredClone(s.room.snapshot()), before = s.used.length;
+  // a second person is in the next race
+  const next = {
+    ...old, phase: 'countdown' as const, count: 3, acks: { 1: 0, 2: 0 },
+    cast: [{ kart: 'pod', id: 2, name: 'Cat' }, { kart: 'bolt', id: 1, name: 'Ana' }], karts: [old.karts[0], structuredClone(old.karts[0])],
+  };
+  s.say({ type: 'snapshot', ...next }); s.say({ type: 'snapshot', ...next });
+  expect(s.used.length).toBe(before + 1); expect(s.used.at(-1)).toEqual(['bolt', 'pod']);
+});

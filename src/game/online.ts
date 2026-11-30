@@ -38,12 +38,14 @@ export function createOnlineGame(world: RaceWorld, stage: OnlineStage, connect: 
     if (m.type === 'welcome') { me = m.id; code = m.code; field = createOnlineField(world, me); screen = 'lobby'; message = ''; return; }
     if (m.type === 'lobby') { lobby = m; return; }
     if (!field) return;
+    // a countdown after anything else is a new race, with its own karts
+    const fresh = m.phase === 'countdown' && field.phase() !== 'countdown';
     field.apply(m);
     if (!field.karts.length) return;
     if (m.phase === 'countdown') dismissed = false;
     if (wasCounting && m.phase === 'racing') wentAt = now;
     wasCounting = m.phase === 'countdown';
-    if (screen === 'lobby' && !dismissed && m.phase !== 'lobby') {
+    if ((screen === 'lobby' && !dismissed && m.phase !== 'lobby') || (screen === 'race' && fresh)) {
       screen = 'race';
       stage.use(field, field.cast().map((c) => c.kart));
     }
