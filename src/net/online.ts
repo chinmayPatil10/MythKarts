@@ -2,6 +2,7 @@ import type { KartEvent, Racer } from '../drive/field';
 import type { DriveInput } from '../drive/input';
 import type { KartState } from '../drive/handling';
 import { createDriveStep } from '../drive/step';
+import { parseBuild, statsFor } from '../karts/custom';
 import { inputToKeys, keysToInput, RESET } from './protocol';
 import type { RaceWorld } from './raceWorld';
 import type { Phase, Snapshot } from './room';
@@ -39,7 +40,7 @@ export function createOnlineField(world: RaceWorld, id: number) {
   /** One predicted step of the player's own kart. */
   const predict = (me: Racer, keys: number) => {
     if (keys & RESET) { me.state = { ...world.ground.returnPose(me.index), stored: me.state.stored }; me.touching = false; }
-    const next = drive(me, keysToInput(keys), 1);
+    const next = drive(me, keysToInput(keys), 1, 1, me.stats);
     me.previous = next.returned ? next.state : me.state;
     me.state = next.state; me.index = next.index; me.touching = next.touching;
     return next;
@@ -102,6 +103,8 @@ export function createOnlineField(world: RaceWorld, id: number) {
         const mine = Math.max(0, cast.findIndex((c) => c.id === id));
         order = [mine, ...cast.map((_, i) => i).filter((i) => i !== mine)];
         field.karts = order.map((n) => racer(snap.karts[n]));
+        // your parts change how your kart is predicted
+        field.karts[0].stats = statsFor(parseBuild(cast[mine].build ?? ''));
         history = []; cursor = 0; seq = 0; sent = 0; pending = [];
       }
       history.push(snap);

@@ -1,6 +1,7 @@
 import { BOOST_FLOOR, BOOST_TOP, isBoosting, settleBoost, stepDrift, type DriftState } from './drift';
 import type { DriveInput } from './input';
 import { STEP } from './time';
+import type { Stats } from '../karts/custom';
 
 export { STEP };
 /** Values tuned by the owner in the driving test (m/s and m/s²). */
@@ -20,6 +21,8 @@ const HILL = 0.69;
 /** Steep ground off the road must not reverse or double the top speed. */
 const MIN_HILL_FACTOR = 0.5, MAX_HILL_FACTOR = 1.5;
 
+const PLAIN: Stats = { speed: 1, accel: 1, grip: 1, boost: 1 };
+
 export type KartState = {
   x: number; z: number; vx: number; vz: number; heading: number; speed: number;
   /** Eased steering, −1..1. */
@@ -38,17 +41,19 @@ export const speedCap = (grade: number, strength: number): number =>
   TOP_SPEED * Math.min(MAX_HILL_FACTOR, Math.max(MIN_HILL_FACTOR, 1 - strength * HILL * grade));
 
 /** One fixed step of arcade handling: speed, then steering and heading, then grip, then position. */
-export function stepKart(s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false, pace = 1): KartState {
-  const hilly = speedCap(grade, strength) * pace, hill = hilly / TOP_SPEED;
+export function stepKart(
+  s: KartState, input: DriveInput, grade: number, strength: number, offRoad = false, pace = 1, stats: Stats = PLAIN,
+): KartState {
+  const hilly = speedCap(grade, strength) * pace * stats.speed, hill = hilly / TOP_SPEED;
   const normal = hilly * (offRoad ? OFF_ROAD_FACTOR : 1);
-  const sliding = settleBoost(stepDrift(s, input, s.speed, offRoad), input.brake, s.speed, normal);
+  const sliding = settleBoost(stepDrift(s, input, s.speed, offRoad, stats.boost), input.brake, s.speed, normal);
   const boosting = isBoosting(sliding), { burning } = sliding;
   // a boost raises the cap and ignores the grass
   const cap = boosting ? BOOST_TOP * hill : normal;
   const bleed = offRoad && !boosting ? OFF_ROAD_OVER_CAP : OVER_CAP;
   let speed = s.speed;
   // spending stored boost pushes harder than the gas, with or without it
-  const push = burning ? BURN_ACCELERATION : ACCELERATION;
+  const push = burning ? BURN_ACCELERATION : ACCELERATION * stats.accel;
   if ((input.throttle || burning) && speed < cap) speed = Math.min(speed + push * STEP, cap);
   else if (speed > cap) speed = Math.max(speed - bleed * STEP, cap);
   if (input.brake) speed = Math.max(speed - (speed > 0 ? BRAKE : REVERSE) * STEP, -MAX_REVERSE);
@@ -66,7 +71,7 @@ export function stepKart(s: KartState, input: DriveInput, grade: number, strengt
   const turn = steer * (1 - (1 - DRIFT_STEER) * into) + DRIFT_TURN * sliding.lean;
   const heading = s.heading + turn * STEERING * authority * Math.sign(speed || 1) * STEP;
 
-  const pull = 1 - Math.exp(-(GRIP - (GRIP - DRIFT_GRIP) * into) * STEP);
+  const pull = 1 - Math.exp(-(GRIP - (GRIP - DRIFT_GRIP) * into) * stats.grip * STEP);
   const vx = s.vx + (Math.sin(heading) * speed - s.vx) * pull;
   const vz = s.vz + (Math.cos(heading) * speed - s.vz) * pull;
   return { x: s.x + vx * STEP, z: s.z + vz * STEP, vx, vz, heading, speed, steer, ...sliding, kick: false };

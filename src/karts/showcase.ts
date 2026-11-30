@@ -2,7 +2,7 @@ import { Group, PerspectiveCamera, Vector3 } from 'three';
 import type { TrackModel } from '../track/trackModel';
 import { createKart, type Kart } from './kart';
 import { closeKarts, placeOnTrack } from './placement';
-import { ROSTER } from './roster';
+import { ROSTER, type KartDesign } from './roster';
 
 export type ShowcaseCount = 0 | 1 | 8;
 export type Showcase = {
@@ -13,6 +13,8 @@ export type Showcase = {
   next(): void;
   /** Picks which of the roster the single view shows. */
   show(index: number): void;
+  /** Shows this design in the single view, such as a kart with parts fitted. */
+  wear(design: KartDesign): void;
   /** The names of the karts showing. */
   names(): string[];
   /** Moves wheels, picks detail by distance and writes the camera pose; does nothing to the camera when count is 0. */
@@ -36,10 +38,11 @@ export function createShowcase(track: TrackModel): Showcase {
   const group = new Group();
   group.name = 'kart-showcase';
   let karts: Kart[] = [], names: string[] = [], count: ShowcaseCount = 0, time = 0, single = 0;
+  let worn: KartDesign | null = null;
 
   const fill = (n: ShowcaseCount) => {
     group.clear();
-    const designs = n === 1 ? [ROSTER[single]] : PACK_ORDER.slice(0, n).map((i) => ROSTER[i]);
+    const designs = n === 1 ? [worn ?? ROSTER[single]] : PACK_ORDER.slice(0, n).map((i) => ROSTER[i]);
     names = designs.map((d) => d.name);
     karts = designs.map((design, i) => {
       const kart = createKart(design.build);
@@ -74,11 +77,19 @@ export function createShowcase(track: TrackModel): Showcase {
     next() {
       if (count !== 1) return;
       single = (single + 1) % ROSTER.length;
+      worn = null;
       fill(count);
     },
     show(index) {
-      if (index === single) return;
+      if (index === single && !worn) return;
       single = index;
+      worn = null;
+      if (count === 1) fill(count);
+    },
+    wear(design) {
+      if (worn === design) return;
+      worn = design;
+      single = Math.max(0, ROSTER.findIndex((d) => d.id === design.id));
       if (count === 1) fill(count);
     },
     names: () => [...names],

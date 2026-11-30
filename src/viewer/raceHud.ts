@@ -22,6 +22,7 @@ const MARKUP = `
   <div data-race="laps"></div>
   <p class="sum"><span>Total</span><b data-race="total"></b></p>
   </div><ol data-race="table"></ol></div>
+  <div class="earned" data-race="earned" hidden></div>
   <div class="again">Enter race again · Backspace menu</div>
 </div>
 <div class="note" data-race="note" hidden>H for stats and keys</div>`;
@@ -98,6 +99,13 @@ export function createRaceHud(root: HTMLElement) {
       card.classList.remove('pulse');
       void card.offsetWidth; // lets the animation start again
       card.classList.add('pulse');
+    },
+    /** The coins this race paid, or none. */
+    earned(coins: number): void {
+      const line = find('earned'), text = coins ? `+${coins} coins` : '';
+      if (line.textContent === text) return;
+      line.textContent = text;
+      line.hidden = !coins;
     },
     scale(s: number): void { root.style.setProperty('--s', String(s)); },
     /** Says where the stats panel went, the first time only. */

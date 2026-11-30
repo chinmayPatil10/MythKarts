@@ -33,7 +33,7 @@ export function createRegistry(world: RaceWorld, random: () => number = Math.ran
     room: (code: string): Room | undefined => rooms.get(code)?.room,
     rooms: (): [string, Room][] => [...rooms].map(([code, held]) => [code, held.room]),
     /** Joins quick play, a new lobby or a code; null if that is not possible. */
-    join(name: string, kart: string, wanted: string): { code: string; id: number; room: Room } | null {
+    join(name: string, kart: string, wanted: string, build = ''): { code: string; id: number; room: Room } | null {
       let found: [string, Held] | null | undefined;
       if (wanted === 'new') found = open(false);
       else if (wanted === 'quick') {
@@ -46,7 +46,7 @@ export function createRegistry(world: RaceWorld, random: () => number = Math.ran
         found = held && [code, held];
       }
       if (!found) return null;
-      const [code, held] = found, id = held.room.join(name, kart);
+      const [code, held] = found, id = held.room.join(name, kart, build);
       if (id === null) return null;
       held.empty = 0;
       return { code, id, room: held.room };

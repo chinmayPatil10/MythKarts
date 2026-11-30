@@ -1,6 +1,7 @@
 import { createField, standings, type Field, type Racer } from '../drive/field';
 import type { DriveInput } from '../drive/input';
 import { STEP } from '../drive/time';
+import { parseBuild, statsFor } from '../karts/custom';
 import { designById, ROSTER } from '../karts/roster';
 import { keysToInput, RESET } from './protocol';
 import type { RaceWorld } from './raceWorld';
@@ -20,7 +21,7 @@ export type Snapshot = {
   /** Server steps since the race began. */
   step: number;
   /** Who drives what, by kart number: a kart design and, for a person, their id and name. */
-  cast: { kart: string; id: number | null; name: string }[];
+  cast: { kart: string; id: number | null; name: string; build?: string }[];
   karts: Pick<Racer, 'state' | 'index' | 'touching' | 'race'>[];
   /** For each player id, the last of their numbered steps the server has used. */
   acks: Record<number, number>;
@@ -36,7 +37,7 @@ const MAX_WAITING = 30;
 /** The race ends this long after the first person finishes, whoever is still out. */
 const GRACE = 60;
 
-type Player = { id: number; name: string; kart: string; score: number; waiting: { seq: number; keys: number }[]; held: DriveInput; acked: number; newest: number };
+type Player = { id: number; name: string; kart: string; build: string; score: number; waiting: { seq: number; keys: number }[]; held: DriveInput; acked: number; newest: number };
 
 const idle: DriveInput = { throttle: false, brake: false, steer: 0 };
 
@@ -69,10 +70,10 @@ export function createRoom(world: RaceWorld, options: { public?: boolean } = {})
       return true;
     },
     /** The new player's id, or null if the room is full or racing. */
-    join(name: string, kart: string): number | null {
+    join(name: string, kart: string, build = ''): number | null {
       if (players.length >= SEATS || phase === 'countdown' || phase === 'racing') return null;
       const spare = free(), wanted = designById(kart).id;
-      const player: Player = { id: nextId++, name, kart: spare.includes(wanted) ? wanted : spare[0], score: 0, waiting: [], held: idle, acked: 0, newest: 0 };
+      const player: Player = { id: nextId++, name, kart: spare.includes(wanted) ? wanted : spare[0], build, score: 0, waiting: [], held: idle, acked: 0, newest: 0 };
       players.push(player);
       return player.id;
     },
@@ -92,9 +93,10 @@ export function createRoom(world: RaceWorld, options: { public?: boolean } = {})
       seats = [...players];
       const others = free();
       cast = [
-        ...players.map((p) => ({ kart: p.kart, id: p.id, name: p.name })),
+        ...players.map((p) => ({ kart: p.kart, id: p.id, name: p.name, build: p.build })),
         ...Array.from({ length: bots }, (_, i) => ({ kart: others[i], id: null, name: designById(others[i]).name })),
       ];
+      players.forEach((p, i) => { field!.karts[i].stats = statsFor(parseBuild(p.build)); });
       for (const p of players) Object.assign(p, { waiting: [], held: idle, acked: 0, newest: 0 });
       phase = 'countdown'; count = COUNTDOWN; pending = 0; steps = 0; sinceFirst = 0;
       return true;

@@ -39,7 +39,7 @@ export function startServer(port: number): Promise<RaceServer> {
       const seat = seats.get(socket);
       if (m.type === 'join') {
         if (seat) return;
-        const joined = registry.join(m.name, m.kart, m.room);
+        const joined = registry.join(m.name, m.kart, m.room, m.build);
         if (!joined) {
           const reason = m.room === 'new' || m.room === 'quick' ? 'The server is full. Try again soon.'
             : registry.room(m.room.toUpperCase()) ? 'That lobby is full or racing.' : 'No lobby has that code.';

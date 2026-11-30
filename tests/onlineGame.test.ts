@@ -16,7 +16,7 @@ function setup() {
     return {
       send(m) {
         sent.push(m);
-        if (m.type === 'join') { id = room.join(m.name, m.kart)!; say({ type: 'welcome', id, code: 'ZEUS-0001' }); say({ type: 'lobby', code: 'ZEUS-0001', ...room.lobby() }); }
+        if (m.type === 'join') { id = room.join(m.name, m.kart, m.build)!; say({ type: 'welcome', id, code: 'ZEUS-0001' }); say({ type: 'lobby', code: 'ZEUS-0001', ...room.lobby() }); }
         if (m.type === 'settings') { room.configure(id, m); say({ type: 'lobby', code: 'ZEUS-0001', ...room.lobby() }); }
         if (m.type === 'start' && room.start(id)) say({ type: 'snapshot', ...room.snapshot() });
         if (m.type === 'input') room.input(id, m.seq, m.keys);

@@ -1,3 +1,4 @@
+import type { Stats } from '../karts/custom';
 import type { TrackModel } from '../track/trackModel';
 import { ROAD_EDGE, type Ground } from './ground';
 import { stepKart, type KartState } from './handling';
@@ -15,11 +16,11 @@ export type Footing = { state: KartState; index: number; touching: boolean };
 export function createDriveStep(track: TrackModel, ground: Ground, limits: Limits) {
   const pads = padSamples(track);
   /** `pace` scales the kart's top speed; bots use it. */
-  return (from: Footing, input: DriveInput, hill: number, pace = 1): Footing & { hit: boolean; returned: boolean } => {
+  return (from: Footing, input: DriveInput, hill: number, pace = 1, stats?: Stats): Footing & { hit: boolean; returned: boolean } => {
     const before = ground.surface(from.state.x, from.state.z, from.index);
     const offRoad = !before.onBridge && Math.abs(before.lateral) > ROAD_EDGE;
     const grade = ground.grade(from.state.x, from.state.z, from.state.heading, before.index);
-    const moved = stepKart(from.state, input, grade, hill, offRoad, pace);
+    const moved = stepKart(from.state, input, grade, hill, offRoad, pace, stats);
     let surface = ground.surface(moved.x, moved.z, before.index);
     const limit = limits.limitAt(moved.x, moved.z, surface.index);
     const wall = resolveWall(moved, track.samples[surface.index], limit, from.touching, limits.slope(surface.index));

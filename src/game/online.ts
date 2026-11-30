@@ -47,7 +47,7 @@ export function createOnlineGame(world: RaceWorld, stage: OnlineStage, connect: 
     wasCounting = m.phase === 'countdown';
     if ((screen === 'lobby' && !dismissed && m.phase !== 'lobby') || (screen === 'race' && fresh)) {
       screen = 'race';
-      stage.use(field, field.cast().map((c) => c.kart));
+      stage.use(field, field.cast().map((c) => (c.build ? `${c.kart}:${c.build}` : c.kart)));
     }
   };
 
@@ -56,11 +56,11 @@ export function createOnlineGame(world: RaceWorld, stage: OnlineStage, connect: 
     field: () => field,
     /** Opens the online menu. */
     open(): void { if (screen === 'off') { screen = 'menu'; message = ''; } },
-    join(url: string, name: string, kart: string, room: string): void {
+    join(url: string, name: string, kart: string, room: string, build?: string): void {
       disconnect();
       link = connect(url, { message: hear, closed: () => disconnect(NO_SERVER) });
       message = 'Connecting…';
-      link.send({ type: 'join', name, kart, room });
+      link.send({ type: 'join', name, kart, room, build });
     },
     start(): void { link?.send({ type: 'start' }); },
     configure(settings: Settings): void { link?.send({ type: 'settings', ...settings }); },

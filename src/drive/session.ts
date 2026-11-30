@@ -1,6 +1,7 @@
 import { Group, PerspectiveCamera } from 'three';
 import { closeKarts } from '../karts/placement';
-import { designById, type KartDesign, ROSTER } from '../karts/roster';
+import { customDesign, parseBuild, statsFor, STOCK, type Build } from '../karts/custom';
+import { type KartDesign, ROSTER } from '../karts/roster';
 import type { HeightField } from '../terrain/heightField';
 import type { WaterModel } from '../terrain/water';
 import type { TrackModel } from '../track/trackModel';
@@ -45,7 +46,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     for (const view of views.slice(1)) others.add(view.group);
   };
   /** Offline: the player's kart, and the bots in the others. */
-  const dress = (mine: KartDesign) => wear([mine, ...BOT_ORDER.map((i) => ROSTER[i]).filter((d) => d !== mine).slice(0, local.karts.length - 1)]);
+  const dress = (mine: KartDesign) => wear([mine, ...BOT_ORDER.map((i) => ROSTER[i]).filter((d) => d.id !== mine.id).slice(0, local.karts.length - 1)]);
   dress(ROSTER[0]);
 
   let pending = 0, hits = 0, returns = 0, snap = true, held = false;
@@ -78,9 +79,10 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     get position() { return standings(field.karts).indexOf(0) + 1; },
     /** Every kart's name, drawn position and race, the player first. */
     get karts() { return field.karts.map((k, i) => ({ name: views[i].name, state: k.state, race: k.race })); },
-    /** Changes the player's kart; the bots take other ones. */
-    choose(id: string): void {
-      offline = designById(id);
+    /** Changes the player's kart and its parts; the bots take other karts. */
+    choose(id: string, build: Build = STOCK): void {
+      offline = customDesign(id, build);
+      local.karts[0].stats = statsFor(build);
       dress(offline);
       drawNow();
     },
@@ -95,7 +97,7 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
       const mine = views[0].design;
       field = online ?? local;
       held = false; pending = 0; snap = true;
-      if (online) wear(designs.map(designById));
+      if (online) wear(designs.map((d) => customDesign(d.split(':')[0], parseBuild(d.split(':')[1] ?? ''))));
       else dress(offline ?? mine);
       calm();
       drawNow();

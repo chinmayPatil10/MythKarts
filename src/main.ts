@@ -7,6 +7,8 @@ import { adjustSettings, createDriveKeys } from './drive/input';
 import { createDrive } from './drive/session';
 import { countLabel, flowKey, flowTick, initialFlow, type Command } from './game/flow';
 import { createOnlineGame } from './game/online';
+import { createGarage } from './game/garage';
+import { customDesign, encodeBuild } from './karts/custom';
 import { designById, ROSTER } from './karts/roster';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
 import { connectRace } from './net/client';
@@ -19,6 +21,7 @@ import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
 import { isPlainKey, panelShown, raceKey, takesFromPage, viewKey } from './viewer/keys';
 import { createRaceHud } from './viewer/raceHud';
+import { createGarageScreen } from './viewer/garageScreen';
 import { createLobbyScreen, serverAddress } from './viewer/lobbyScreen';
 import { hudScale, raceView } from './viewer/raceView';
 import { createScreens } from './viewer/screens';
@@ -69,13 +72,21 @@ function start(r: WebGLRenderer) {
   const screens = createScreens(document.getElementById('screens')!, (code) => pressFlow(code));
 
   const playerName = createMemory('myth-karts-name', () => window.localStorage);
+  const garage = createGarage(createMemory('myth-karts-garage', () => window.localStorage));
+  let inGarage = false;
+  /** Coins paid for the race on screen. */
+  let paid = 0;
+  const garageScreen = createGarageScreen(document.getElementById('garage')!, garage, { changed() {}, close: () => { inGarage = false; } });
+  /** The chosen kart with its parts. */
+  const chosenDesign = () => customDesign(ROSTER[flow.choice].id, garage.build(ROSTER[flow.choice].id));
   const invite = new URLSearchParams(location.search).get('room') ?? '';
   const raceWorld = { track: world.track, ground: createGround(world.track, world.heights, world.water), limits: createLimits(world.track, world.water) };
   const online = createOnlineGame(raceWorld, { use: (field, designs) => drive.use(field, designs) }, connectRace);
   const lobbyScreen = createLobbyScreen(document.getElementById('lobby')!, {
     join: (name, room) => {
       playerName.set(name);
-      online.join(serverAddress(location), name, ROSTER[flow.choice].id, room);
+      const body = ROSTER[flow.choice].id;
+      online.join(serverAddress(location), name, body, room, encodeBuild(garage.build(body)));
     },
     start: () => online.start(),
     configure: (settings) => online.configure(settings),
@@ -163,7 +174,13 @@ function start(r: WebGLRenderer) {
 
   /** Passes a key to the game's screens and does what they ask. */
   function pressFlow(code: string) {
-    if (flow.screen === 'title' && code === 'KeyO') return online.open();
+    if (flow.screen === 'title' && code === 'KeyO' && !inGarage) return online.open();
+    if (flow.screen === 'title' && code === 'KeyG') { inGarage = !inGarage; return; }
+    if (inGarage) {
+      // only the kart can be changed while the garage is open
+      if (code === 'Backspace' || code === 'Escape') inGarage = false;
+      if (!['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(code)) return;
+    }
     const next = flowKey(flow, code, ROSTER.length);
     if (next.flow.choice !== flow.choice) kartChoice.set(ROSTER[next.flow.choice].id);
     flow = next.flow;
@@ -172,7 +189,7 @@ function start(r: WebGLRenderer) {
 
   function obey(command: Command) {
     if (command === 'restart') {
-      drive.choose(ROSTER[flow.choice].id);
+      drive.choose(ROSTER[flow.choice].id, garage.build(ROSTER[flow.choice].id));
       drive.restart();
       drive.hold();
       lapsOffered = 0;
@@ -254,7 +271,7 @@ function start(r: WebGLRenderer) {
       target.copy(pose.lookAt);
     } else if (mode === 'title') {
       showcase.setCount(1);
-      showcase.show(flow.choice);
+      showcase.wear(chosenDesign());
       showcase.tick(dt, camera);
       camera.getWorldDirection(target).multiplyScalar(10).add(camera.position);
     } else if (mode === 'drive') {
@@ -271,6 +288,10 @@ function start(r: WebGLRenderer) {
       const names = racing ? online.field()!.cast().map((c) => c.name) : null;
       const karts = names ? drive.karts.map((k, i) => ({ ...k, name: names[i] })) : drive.karts;
       raceHud.update(raceView(drive.race, drive.state, bestLap.get(), karts));
+      // each finished race pays once
+      if (!drive.race.finished) paid = 0;
+      else if (!paid) paid = garage.reward(drive.position);
+      raceHud.earned(paid);
       target.copy(drive.group.position);
     } else if (mode === 'karts') {
       showcase.tick(dt, camera);
@@ -283,7 +304,8 @@ function start(r: WebGLRenderer) {
     raceHud.show(mode === 'drive');
     const chosen = ROSTER[flow.choice];
     lobbyScreen.show(online.state());
-    screens.title(mode === 'title' && online.state().screen === 'off' ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length } : null);
+    garageScreen.show(mode === 'title' && inGarage ? ROSTER[flow.choice].id : null);
+    screens.title(mode === 'title' && online.state().screen === 'off' && !inGarage ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length } : null);
     screens.count(mode !== 'drive' ? null : racing ? online.countLabel() : countLabel(flow));
     hud.place(panelShown(mode, statsAsked), mode === 'drive');
     speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, isBoosting(drive.state)) : 0);

@@ -1,3 +1,4 @@
+import type { Stats } from '../karts/custom';
 import type { TrackModel } from '../track/trackModel';
 import { botInput, botPace } from './bots';
 import { resolveBumps } from './bump';
@@ -33,6 +34,8 @@ export type Racer = {
   lane: number;
   /** How long a bot has been stuck (s). */
   stuck: number;
+  /** What the kart's parts change; none for a stock kart. */
+  stats?: Stats;
 };
 
 export type KartEvent = { kart: number; hit: boolean; returned: boolean };
@@ -100,7 +103,7 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
         const keys = person(i) ? held[i]! : botInput(track, k.state, k.index, k.lane);
         const gap = Number.isFinite(lead) ? k.race.progress - lead : 0;
         const pace = person(i) ? 1 : k.race.finished ? FINISHED_PACE : botPace(gap, botFor(i).skill);
-        const next = drive(k, keys, hill, pace);
+        const next = drive(k, keys, hill, pace, k.stats);
         k.previous = next.returned ? next.state : k.state;
         k.state = next.state; k.index = next.index; k.touching = next.touching;
         if (next.returned) returns++;
@@ -130,8 +133,12 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
       k.state = k.previous = { ...ground.returnPose(k.index), stored: k.state.stored };
       k.touching = false;
     },
-    /** Everyone back on the grid for a new race. */
-    restart(): void { field.karts = grid(); returns = 0; },
+    /** Everyone back on the grid for a new race, each keeping their parts. */
+    restart(): void {
+      const stats = field.karts.map((k) => k.stats);
+      field.karts = grid(); returns = 0;
+      field.karts.forEach((k, i) => { k.stats = stats[i]; });
+    },
   };
   return field;
 }
