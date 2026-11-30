@@ -51,7 +51,7 @@ test('card scale', () => expect([hudScale(1920, 1080), hudScale(880, 700), hudSc
 test('the view while racing and when finished', () => {
   const kart = { ...NO_DRIFT, speed: -28 };
   const racing = { ...startRace(0, 1000), started: true, time: 88.45, laps: [64.8] };
-  expect(raceView(racing, kart, null)).toEqual({ lap: 2, time: '1:28.4', best: '–:––', speed: 101, dial: 0.5, blocks: 0, preview: 0, ready: false, place: '1st', field: 1, finish: null });
+  expect(raceView(racing, kart, null)).toEqual({ lap: 2, of: 3, time: '1:28.4', best: '–:––', speed: 101, dial: 0.5, blocks: 0, preview: 0, ready: false, place: '1st', field: 1, finish: null });
   const done = { ...racing, time: 200, laps: [70, 64.8, 65.2], finished: true };
   expect(raceView(done, { ...kart, speed: 60 }, 63.123).dial).toBe(1);
   expect(raceView(done, kart, 63.123).best).toBe('1:03.1');

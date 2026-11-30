@@ -1,13 +1,17 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { TOUR_SPEED } from './config';
 import { isBoosting } from './drive/drift';
+import { createGround } from './drive/ground';
+import { createLimits } from './drive/limits';
 import { adjustSettings, createDriveKeys } from './drive/input';
 import { createDrive } from './drive/session';
 import { countLabel, flowKey, flowTick, initialFlow, type Command } from './game/flow';
+import { createOnlineGame } from './game/online';
 import { designById, ROSTER } from './karts/roster';
 import { createShowcase, type ShowcaseCount } from './karts/showcase';
+import { connectRace } from './net/client';
 import { createBestLap } from './platform/bestLap';
-import { createKartChoice } from './platform/choice';
+import { createKartChoice, createMemory } from './platform/choice';
 import { mountOrExplain, pickPixelRatio } from './platform/display';
 import { createQuality, QUALITY } from './platform/quality';
 import { FlyCamera, resizeViewport, tourPose } from './viewer/cameras';
@@ -15,6 +19,7 @@ import { alternatingCost, frameCost } from './viewer/frameCost';
 import { Hud } from './viewer/hud';
 import { isPlainKey, panelShown, raceKey, takesFromPage, viewKey } from './viewer/keys';
 import { createRaceHud } from './viewer/raceHud';
+import { createLobbyScreen, serverAddress } from './viewer/lobbyScreen';
 import { hudScale, raceView } from './viewer/raceView';
 import { createScreens } from './viewer/screens';
 import { speedLineOpacity } from './viewer/speedLines';
@@ -63,6 +68,21 @@ function start(r: WebGLRenderer) {
   let flow = initialFlow(ROSTER.indexOf(designById(kartChoice.get())));
   const screens = createScreens(document.getElementById('screens')!, (code) => pressFlow(code));
 
+  const playerName = createMemory('myth-karts-name', () => window.localStorage);
+  const invite = new URLSearchParams(location.search).get('room') ?? '';
+  const raceWorld = { track: world.track, ground: createGround(world.track, world.heights, world.water), limits: createLimits(world.track, world.water) };
+  const online = createOnlineGame(raceWorld, { use: (field, designs) => drive.use(field, designs) }, connectRace);
+  const lobbyScreen = createLobbyScreen(document.getElementById('lobby')!, {
+    join: (name, room) => {
+      playerName.set(name);
+      online.join(serverAddress(location), name, ROSTER[flow.choice].id, room);
+    },
+    start: () => online.start(),
+    configure: (settings) => online.configure(settings),
+    back: () => online.back(),
+  }, { name: playerName.get() ?? '', code: invite });
+  if (invite) online.open(); // opened from a friend's link
+
   let mode: ViewMode = 'title';
   let tourStart = performance.now();
   const viewBeforeKarts = createViewMemory();
@@ -91,8 +111,21 @@ function start(r: WebGLRenderer) {
 
   fly.attach(r.domElement, () => mode === 'fly');
   window.addEventListener('keydown', (e) => {
+    // typing in a box is not driving
+    if (e.target instanceof HTMLElement && e.target.matches('input, select')) return;
     // keys the game uses must not scroll or navigate the page
     if (takesFromPage(e)) e.preventDefault();
+    if (online.state().screen !== 'off') {
+      // online: driving keys in a race, and the online screens' own; no developer views
+      if (online.state().screen === 'race') {
+        const shortcut = !e.code.startsWith('Meta') && (e.metaKey || e.ctrlKey || e.altKey);
+        if (!shortcut) driveKeys.down(e.code);
+        if (isPlainKey(e) && e.code === 'KeyR') drive.reset();
+        if (raceKey(e) === 'panel') statsAsked = !statsAsked;
+      }
+      if (isPlainKey(e)) online.key(e.code);
+      return;
+    }
     if (e.code === 'Digit3' && mode !== 'drive' && isPlainKey(e)) {
       if (flow.screen === 'title') pressFlow('Enter');
       else startDriving();
@@ -130,6 +163,7 @@ function start(r: WebGLRenderer) {
 
   /** Passes a key to the game's screens and does what they ask. */
   function pressFlow(code: string) {
+    if (flow.screen === 'title' && code === 'KeyO') return online.open();
     const next = flowKey(flow, code, ROSTER.length);
     if (next.flow.choice !== flow.choice) kartChoice.set(ROSTER[next.flow.choice].id);
     flow = next.flow;
@@ -209,6 +243,10 @@ function start(r: WebGLRenderer) {
     const step = quality.frame(elapsedMs);
     if (step !== null) applyQuality(step);
     let elapsed = 0;
+    // an online race takes the screen when it begins, and gives it back when left
+    const racing = online.state().screen === 'race';
+    if (racing && mode !== 'drive') startDriving();
+    else if (!racing && mode === 'drive' && online.state().screen !== 'off') { stopDriving(); mode = 'title'; }
     if (mode === 'tour') {
       elapsed = (now - tourStart) / 1000;
       const pose = tourPose(world.track, world.heights, elapsed);
@@ -220,14 +258,19 @@ function start(r: WebGLRenderer) {
       showcase.tick(dt, camera);
       camera.getWorldDirection(target).multiplyScalar(10).add(camera.position);
     } else if (mode === 'drive') {
-      const turn = flowTick(flow, dt, drive.race.finished);
-      flow = turn.flow;
-      obey(turn.command);
+      if (!racing) {
+        const turn = flowTick(flow, dt, drive.race.finished);
+        flow = turn.flow;
+        obey(turn.command);
+      }
       drive.tick(dt, driveKeys.read(), camera);
+      online.frame(now);
       hud.showDrive(drive.state.speed, drive.settings);
-      for (const { laps } = drive.race; lapsOffered < laps.length; lapsOffered++)
+      for (const { laps } = drive.race; !racing && lapsOffered < laps.length; lapsOffered++)
         if (bestLap.offer(laps[lapsOffered])) raceHud.pulseBest();
-      raceHud.update(raceView(drive.race, drive.state, bestLap.get(), drive.karts));
+      const names = racing ? online.field()!.cast().map((c) => c.name) : null;
+      const karts = names ? drive.karts.map((k, i) => ({ ...k, name: names[i] })) : drive.karts;
+      raceHud.update(raceView(drive.race, drive.state, bestLap.get(), karts));
       target.copy(drive.group.position);
     } else if (mode === 'karts') {
       showcase.tick(dt, camera);
@@ -239,8 +282,9 @@ function start(r: WebGLRenderer) {
     }
     raceHud.show(mode === 'drive');
     const chosen = ROSTER[flow.choice];
-    screens.title(mode === 'title' ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length } : null);
-    screens.count(mode === 'drive' ? countLabel(flow) : null);
+    lobbyScreen.show(online.state());
+    screens.title(mode === 'title' && online.state().screen === 'off' ? { name: chosen.name, era: chosen.era, index: flow.choice, total: ROSTER.length } : null);
+    screens.count(mode !== 'drive' ? null : racing ? online.countLabel() : countLabel(flow));
     hud.place(panelShown(mode, statsAsked), mode === 'drive');
     speedLines.style.opacity = String(mode === 'drive' ? speedLineOpacity(drive.state.speed, isBoosting(drive.state)) : 0);
     world.tiles.update(camera.position);

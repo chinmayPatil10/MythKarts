@@ -5,7 +5,7 @@ import type { Ground } from './ground';
 import type { KartState } from './handling';
 import type { DriveInput } from './input';
 import type { Limits } from './limits';
-import { distanceAlong, startClock, startRace, stepRace, type Race } from './race';
+import { distanceAlong, LAPS, startClock, startRace, stepRace, type Race } from './race';
 import { createDriveStep } from './step';
 import { STEP } from './time';
 
@@ -50,7 +50,7 @@ export function standings(karts: { race: Pick<Race, 'progress' | 'finished' | 't
  * All the karts of a race, stepped together: first the `humans` driven by keys (one, offline),
  * then the bots. The humans take the back of the grid.
  */
-export function createField(track: TrackModel, ground: Ground, limits: Limits, bots: number, humans = 1) {
+export function createField(track: TrackModel, ground: Ground, limits: Limits, bots: number, humans = 1, laps = LAPS) {
   const drive = createDriveStep(track, ground, limits), spacing = track.length / track.samples.length;
   const beside = (index: number, lane: number): KartState => {
     const s = track.samples[index];
@@ -59,7 +59,7 @@ export function createField(track: TrackModel, ground: Ground, limits: Limits, b
   const onGrid = (i: number): Racer => {
     const [behind, lateral] = GRID[i], index = track.samples.length - Math.round(behind / spacing);
     const state = beside(index, lateral);
-    const race = startRace(distanceAlong(track, state.x, state.z, index), track.length);
+    const race = startRace(distanceAlong(track, state.x, state.z, index), track.length, laps);
     return { state, previous: state, index, touching: false, race, lane: lateral, stuck: 0 };
   };
   const grid = () => Array.from({ length: humans + bots }, (_, i) => onGrid(i));

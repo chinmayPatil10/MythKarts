@@ -2,7 +2,7 @@
 import { createRaceHud } from '../src/viewer/raceHud';
 import type { RaceView } from '../src/viewer/raceView';
 
-const view: RaceView = { lap: 1, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, preview: 0, ready: false, place: '1st', field: 1, finish: null };
+const view: RaceView = { lap: 1, of: 3, time: '0:00.0', best: '–:––', speed: 0, dial: 0, blocks: 0, preview: 0, ready: false, place: '1st', field: 1, finish: null };
 const setup = () => {
   document.body.innerHTML = '<div id="race" hidden></div>';
   const root = document.getElementById('race')!, hud = createRaceHud(root);

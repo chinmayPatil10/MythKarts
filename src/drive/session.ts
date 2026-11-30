@@ -7,7 +7,7 @@ import type { TrackModel } from '../track/trackModel';
 import { createChaseCamera } from './camera';
 import { isBoosting, NO_DRIFT } from './drift';
 import { createEffects, kartPoints } from './effects';
-import { createField, standings } from './field';
+import { createField, standings, type Field } from './field';
 import { createGround } from './ground';
 import { STEP } from './handling';
 import { DEFAULT_SETTINGS, type DriveInput, type DriveSettings } from './input';
@@ -21,29 +21,36 @@ const BOT_ORDER = [0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11];
 /** The race as played: the field stepped at a fixed rate, its karts drawn, and the chase camera on the player. */
 export function createDrive(track: TrackModel, heights: HeightField, water: WaterModel, options: { bots?: number } = {}) {
   const ground = createGround(track, heights, water), chase = createChaseCamera(heights);
-  const field = createField(track, ground, createLimits(track, water), options.bots ?? 0);
+  const local = createField(track, ground, createLimits(track, water), options.bots ?? 0);
+  /** The karts being driven and drawn: the offline race, or an online one. */
+  type Karts = Pick<Field, 'karts' | 'step' | 'go' | 'restart' | 'putBack'>;
+  let field: Karts = local;
   const group = new Group(), others = new Group();
   group.name = 'player'; others.name = 'bots';
   group.visible = others.visible = false;
   const effects = createEffects();
 
   let views: KartView[] = [];
-  /** Gives the player this kart and the bots the others. */
-  const dress = (mine: KartDesign) => {
-    if (views[0]?.design === mine) return;
+  /** Gives the karts these designs, the player's first. */
+  const wear = (designs: KartDesign[]) => {
+    if (views.length === designs.length && views.every((v, i) => v.design === designs[i])) return;
     for (const view of views) view.kart.dispose();
-    const rest = BOT_ORDER.map((i) => ROSTER[i]).filter((d) => d !== mine);
+    const [mine, ...rest] = designs;
     group.clear(); others.clear();
     // the player's kart is drawn in `group`, which the camera follows
-    views = [createKartView(mine, ground, group), ...rest.slice(0, field.karts.length - 1).map((design) => createKartView(design, ground))];
+    views = [createKartView(mine, ground, group), ...rest.map((design) => createKartView(design, ground))];
     views[0].kart.setDetail(true);
     views[0].kart.group.add(effects.flames);
     effects.fit(kartPoints(mine.build('close')));
     for (const view of views.slice(1)) others.add(view.group);
   };
+  /** Offline: the player's kart, and the bots in the others. */
+  const dress = (mine: KartDesign) => wear([mine, ...BOT_ORDER.map((i) => ROSTER[i]).filter((d) => d !== mine).slice(0, local.karts.length - 1)]);
   dress(ROSTER[0]);
 
   let pending = 0, hits = 0, returns = 0, snap = true, held = false;
+  /** The kart chosen for offline races. */
+  let offline: KartDesign | undefined;
   const me = () => field.karts[0];
 
   const draw = (alpha: number, frame: number, camera?: PerspectiveCamera) => {
@@ -73,14 +80,25 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     get karts() { return field.karts.map((k, i) => ({ name: views[i].name, state: k.state, race: k.race })); },
     /** Changes the player's kart; the bots take other ones. */
     choose(id: string): void {
-      dress(designById(id));
+      offline = designById(id);
+      dress(offline);
       drawNow();
     },
     /** After the finish: everyone back to the grid for a new race. False, with nothing changed, before then. */
     raceAgain(): boolean {
-      if (!me().race.finished) return false;
+      if (field !== local || !me().race.finished) return false;
       this.restart();
       return true;
+    },
+    /** Drives and draws an online race, with the player's kart first; null returns to the offline one. */
+    use(online: Karts | null, designs: string[] = []): void {
+      const mine = views[0].design;
+      field = online ?? local;
+      held = false; pending = 0; snap = true;
+      if (online) wear(designs.map(designById));
+      else dress(offline ?? mine);
+      calm();
+      drawNow();
     },
     /** Keeps every kart waiting, for the countdown. */
     hold(): void { held = true; },
@@ -110,10 +128,11 @@ export function createDrive(track: TrackModel, heights: HeightField, water: Wate
     leave(): void {
       group.visible = others.visible = effects.sparks.visible = false;
       pending = 0;
+      calm();
+      if (field !== local) return; // an online kart is the server's business
       const k = me();
       k.touching = false;
       k.state = k.previous = { ...k.state, speed: 0, vx: 0, vz: 0, steer: 0, ...NO_DRIFT, stored: k.state.stored };
-      calm();
       drawNow();
     },
     /** Puts the player back on the road. */

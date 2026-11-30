@@ -9,6 +9,8 @@ const FULL_WIDTH = 1100, FULL_HEIGHT = 700, SMALLEST = 0.6;
 /** Everything the race screen shows. */
 export type RaceView = {
   lap: number;
+  /** Laps in this race. */
+  of: number;
   time: string;
   best: string;
   /** Whole km/h. */
@@ -66,6 +68,7 @@ export function raceView(race: Race, kart: DriftState & { speed: number }, best:
     place,
     field: karts.length,
     lap: currentLap(race),
+    of: race.total,
     time: formatTime(race.time, 1),
     best: best === null ? '–:––' : formatTime(best, 1),
     speed: Math.round(speed * 3.6),

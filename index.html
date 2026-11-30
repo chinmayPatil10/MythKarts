@@ -84,6 +84,25 @@
       #screens button.race { margin-top: 18px; padding: 10px 40px; font-size: 24px; font-style: italic; background: var(--orange); color: #fff; border-radius: 16px; }
       #screens p { margin: 16px 0 0; padding: 6px 14px; background: rgba(29,43,83,.85); color: #fff; border-radius: 14px; font-size: 13px; font-weight: 500; }
       #screens .count { position: absolute; top: 24%; left: 50%; transform: translateX(-50%) scale(var(--s)); font-size: 150px; font-style: italic; line-height: 1; color: var(--sun); text-shadow: 0 8px 0 var(--ink), 4px 0 var(--ink), -4px 0 var(--ink), 0 -4px var(--ink), 4px 4px var(--ink), -4px -4px var(--ink), 4px -4px var(--ink), -4px 4px var(--ink); }
+      #screens button.online { margin-top: 12px; padding: 7px 22px; font-size: 16px; font-style: italic; border-radius: 14px; }
+      #lobby { --ink: #1d2b53; --orange: #ff6b35; --sun: #ffd23f; position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; pointer-events: none; color: var(--ink); font-weight: 700; }
+      #lobby [data-lobby][hidden] { display: none; }
+      #lobby .panel { pointer-events: auto; display: flex; flex-direction: column; gap: 10px; width: min(340px, 92vw); max-height: 92vh; overflow: auto; box-sizing: border-box; padding: 18px 22px; background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); }
+      #lobby .panel.wide { width: min(440px, 92vw); }
+      #lobby h2 { margin: 0; text-align: center; font-size: 32px; font-style: italic; color: var(--orange); }
+      #lobby .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+      #lobby input, #lobby select, #lobby button { font: inherit; color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 10px; background: #fff; }
+      #lobby .row > input { flex: 1; min-width: 0; }
+      #lobby label > input:not([type]) { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+      #lobby button { cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+      #lobby button.main { background: var(--orange); color: #fff; font-size: 20px; font-style: italic; width: 100%; }
+      #lobby button.quiet { font-size: 14px; box-shadow: none; align-self: center; }
+      #lobby p { margin: 0; text-align: center; font-weight: 500; font-size: 14px; }
+      #lobby p:empty { display: none; }
+      #lobby [data-lobby="hostbox"] { display: flex; flex-direction: column; gap: 10px; }
+      #lobby ol { list-style: none; margin: 0; padding: 0; }
+      #lobby li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; padding: 5px 10px; border-radius: 10px; font-size: 15px; }
+      #lobby li.you { background: var(--sun); }
       .no-webgl { max-width: 32rem; margin: 20vh auto 0; padding: 1.5rem; background: #fff; color: #1d2b53; border-radius: 12px; font-size: 1.1rem; line-height: 1.5; }
     </style>
   </head>
@@ -92,6 +111,7 @@
     <div id="lines"></div>
     <div id="race" hidden></div>
     <div id="screens"></div>
+    <div id="lobby"></div>
     <div id="hud" aria-live="off">
       <dl>
         <dt>Load</dt><dd data-hud="load">…</dd>

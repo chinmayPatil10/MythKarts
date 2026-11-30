@@ -13,6 +13,7 @@ const MARKUP = `
     <button type="button" data-screen="next" aria-label="Next kart">▶</button>
   </div>
   <button type="button" class="race" data-screen="race">Race · Enter</button>
+  <button type="button" class="online" data-screen="online">Race friends · O</button>
   <p>↑ gas · ↓ brake · ← → steer · Space drift · Shift boost · R back to road</p>
 </div>
 <div class="count" data-screen="count" hidden></div>`;
@@ -22,7 +23,7 @@ export function createScreens(root: HTMLElement, press: (code: string) => void) 
   root.innerHTML = MARKUP;
   const find = (name: string) => root.querySelector<HTMLElement>(`[data-screen="${name}"]`)!;
   const title = find('title'), kart = find('kart'), era = find('era'), index = find('index'), count = find('count');
-  for (const [name, code] of [['prev', 'ArrowLeft'], ['next', 'ArrowRight'], ['race', 'Enter']] as const) {
+  for (const [name, code] of [['prev', 'ArrowLeft'], ['next', 'ArrowRight'], ['race', 'Enter'], ['online', 'KeyO']] as const) {
     find(name).addEventListener('click', (e) => {
       (e.currentTarget as HTMLElement).blur(); // so Enter and Space stay with the game
       press(code);

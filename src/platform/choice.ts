@@ -1,13 +1,16 @@
-const KEY = 'myth-karts-kart';
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** The kart last chosen, remembered in the browser where storage allows. */
-export function createKartChoice(storage: () => Pick<Storage, 'getItem' | 'setItem'>) {
+/** Something remembered in the browser where storage allows. */
+export function createMemory(key: string, storage: () => Store) {
   return {
     get(): string | null {
-      try { return storage().getItem(KEY); } catch { return null; }
+      try { return storage().getItem(key); } catch { return null; }
     },
-    set(id: string): void {
-      try { storage().setItem(KEY, id); } catch { /* chosen for this page only */ }
+    set(value: string): void {
+      try { storage().setItem(key, value); } catch { /* remembered for this page only */ }
     },
   };
 }
+
+/** The kart last chosen. */
+export const createKartChoice = (storage: () => Store) => createMemory('myth-karts-kart', storage);

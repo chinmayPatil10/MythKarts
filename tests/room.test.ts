@@ -70,3 +70,29 @@ test('a room everyone has left goes back to waiting, so new players can join', (
   expect([room.lobby().phase, room.field()]).toEqual(['lobby', null]);
   expect(room.join('B', 'pod')).not.toBeNull();
 });
+test('the host sets laps and bots between races; others cannot', () => {
+  const room = createRoom(world), a = room.join('A', 'bolt')!, b = room.join('B', 'pod')!;
+  expect(room.configure(b, { laps: 1, bots: false })).toBe(false);
+  expect(room.configure(a, { laps: 1, bots: false })).toBe(true);
+  expect(room.lobby().settings).toEqual({ laps: 1, bots: false });
+  room.start(a); expect(room.snapshot().karts.length).toBe(2); expect(room.snapshot().karts[0].race.total).toBe(1);
+  run(room, 4); expect(room.configure(a, { laps: 5, bots: true })).toBe(false);
+});
+test('people score by place after each race, and the scores add up', () => {
+  const room = createRoom(world), a = room.join('A', 'bolt')!, b = room.join('B', 'pod')!;
+  room.configure(a, { laps: 1, bots: false });
+  for (let race = 1; race <= 2; race++) {
+    room.start(a); run(room, 3.1);
+    let seqA = 0, seqB = 0;
+    for (let i = 0; i < 60 * 200 && room.snapshot().phase === 'racing'; i++) {
+      room.field()!.karts.forEach((k, n) => {
+        const keys = inputToKeys(botInput(world.track, k.state, k.index, n ? -3 : 3));
+        // the second player dawdles
+        if (n === 0) { room.input(a, seqA + 1, [keys, keys]); seqA += 2; }
+        else { const slow = i % 3 ? keys : keys & ~1; room.input(b, seqB + 1, [slow, keys & ~1]); seqB += 2; }
+      });
+      room.tick(1 / 60);
+    }
+    expect(room.lobby().players.map((p) => p.score)).toEqual([10 * race, 8 * race]);
+  }
+}, 120_000);

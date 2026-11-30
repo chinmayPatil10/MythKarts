@@ -19,7 +19,7 @@ const MARKUP = `
 <div class="finish" data-race="finish" hidden>
   <h2><span data-race="result"></span> place</h2>
   <div class="columns"><div>
-  ${Array.from({ length: LAPS }, (_, i) => `<p data-lap="${i}"><span>Lap ${i + 1}</span><b></b></p>`).join('')}
+  <div data-race="laps"></div>
   <p class="sum"><span>Total</span><b data-race="total"></b></p>
   </div><ol data-race="table"></ol></div>
   <div class="again">Enter race again · Backspace menu</div>
@@ -30,11 +30,11 @@ const MARKUP = `
 export function createRaceHud(root: HTMLElement) {
   root.innerHTML = MARKUP;
   const find = (name: string) => root.querySelector<HTMLElement>(`[data-race="${name}"]`)!;
-  const lap = find('lap').querySelector('span')!, time = find('time'), best = find('best'), speed = find('speed');
+  const of = find('lap').querySelector('em')!, lap = find('lap').querySelector('span')!, time = find('time'), best = find('best'), speed = find('speed');
   const arc = find('arc'), blocks = [...find('blocks').children] as HTMLElement[], label = find('label');
   const finish = find('finish'), total = find('total'), note = find('note');
   const place = find('place'), result = find('result'), table = find('table');
-  const rows = [...finish.querySelectorAll('[data-lap]')];
+  const rows = find('laps');
   let shown: Partial<RaceView> = {}, finishShown: string | undefined, noted = false;
 
   const changed = <K extends keyof RaceView>(view: RaceView, key: K) => view[key] !== shown[key];
@@ -42,6 +42,7 @@ export function createRaceHud(root: HTMLElement) {
   return {
     update(view: RaceView): void {
       if (changed(view, 'lap')) lap.textContent = String(view.lap);
+      if (changed(view, 'of')) of.textContent = `/${view.of}`;
       if (changed(view, 'time')) time.textContent = view.time;
       if (changed(view, 'best')) best.textContent = view.best;
       if (changed(view, 'speed')) speed.textContent = String(view.speed);
@@ -68,10 +69,14 @@ export function createRaceHud(root: HTMLElement) {
         finish.hidden = !view.finish;
         if (view.finish) {
           const { laps, fastest } = view.finish;
-          rows.forEach((row, i) => {
-            row.querySelector('b')!.textContent = laps[i];
-            row.classList.toggle('fastest', i === fastest);
-          });
+          rows.replaceChildren(...laps.map((time, i) => {
+            const row = document.createElement('p');
+            row.dataset.lap = String(i);
+            row.className = i === fastest ? 'fastest' : '';
+            row.appendChild(document.createElement('span')).textContent = `Lap ${i + 1}`;
+            row.appendChild(document.createElement('b')).textContent = time;
+            return row;
+          }));
           total.textContent = view.finish.total;
           result.textContent = view.finish.place;
           table.replaceChildren(...view.finish.table.map((entry, i) => {

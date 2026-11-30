@@ -6,7 +6,7 @@ test('held keys travel as one small number', () => {
   expect(keysToInput(inputToKeys({ throttle: false, brake: true, steer: 1, boost: true }))).toEqual({ throttle: false, brake: true, steer: 1, drift: false, boost: true });
 });
 test('good messages are read', () => {
-  expect(parseClientMessage('{"type":"join","name":"Ana","kart":"bolt"}')).toEqual({ type: 'join', name: 'Ana', kart: 'bolt' });
+  expect(parseClientMessage('{"type":"join","name":"Ana","kart":"bolt","room":"quick"}')).toEqual({ type: 'join', name: 'Ana', kart: 'bolt', room: 'quick' });
   expect(parseClientMessage('{"type":"input","seq":4,"keys":[1,1,5]}')).toEqual({ type: 'input', seq: 4, keys: [1, 1, 5] });
   expect(parseClientMessage('{"type":"start"}')).toEqual({ type: 'start' });
 });
@@ -16,7 +16,13 @@ test.each([
   '{"type":"input","seq":1,"keys":"11"}', `{"type":"input","seq":1,"keys":[${'1,'.repeat(200)}1]}`,
 ])('bad message %# is dropped', (text) => expect(parseClientMessage(text)).toBeNull());
 test('names and karts are tidied', () => {
-  const read = (name: string, kart: string) => parseClientMessage(JSON.stringify({ type: 'join', name, kart }));
-  expect(read('  A\u0000very  long name that goes on and on ', 'nope')).toEqual({ type: 'join', name: 'Avery long name', kart: 'bolt' });
-  expect(read('   ', 'helios')).toEqual({ type: 'join', name: 'Racer', kart: 'helios' });
+  const read = (name: string, kart: string) => parseClientMessage(JSON.stringify({ type: 'join', name, kart, room: 'new' }));
+  expect(read('  A\u0000very  long name that goes on and on ', 'nope')).toEqual({ type: 'join', name: 'Avery long name', kart: 'bolt', room: 'new' });
+  expect(read('   ', 'helios')).toEqual({ type: 'join', name: 'Racer', kart: 'helios', room: 'new' });
+});
+test('host settings and room codes are checked', () => {
+  expect(parseClientMessage('{"type":"settings","laps":5,"bots":false}')).toEqual({ type: 'settings', laps: 5, bots: false });
+  expect(parseClientMessage('{"type":"settings","laps":2,"bots":false}')).toBeNull();
+  expect(parseClientMessage('{"type":"join","name":"A","kart":"bolt","room":"../x"}')).toBeNull();
+  expect(parseClientMessage('{"type":"join","name":"A","kart":"bolt","room":"zeus-4821"}')).not.toBeNull();
 });

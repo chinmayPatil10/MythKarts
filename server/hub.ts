@@ -1,21 +1,30 @@
 import { WebSocketServer, type WebSocket } from 'ws';
 import { MAX_MESSAGE, parseClientMessage } from '../src/net/protocol';
 import { createRaceWorld } from '../src/net/raceWorld';
-import { createRoom } from '../src/net/room';
+import { createRegistry } from '../src/net/registry';
 
 const TICK = 1000 / 60, SNAPSHOT_EVERY = 3;
 /** More messages than this in a second and the connection is dropped. */
-const MAX_PER_SECOND = 200;
+const MAX_PER_SECOND = 300;
 
 export type RaceServer = { port: number; close(): Promise<void> };
+type Seat = { code: string; id: number };
 
-/** The race server: takes players' keys, referees the race and tells everyone what happened. */
+/** The race server: rooms of players, whose keys it takes and whose races it referees. */
 export function startServer(port: number): Promise<RaceServer> {
-  const world = createRaceWorld(), room = createRoom(world);
-  const players = new Map<WebSocket, number>();
+  const registry = createRegistry(createRaceWorld());
+  const seats = new Map<WebSocket, Seat>();
   const send = (socket: WebSocket, message: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message)); };
-  const everyone = (message: object) => { for (const socket of players.keys()) send(socket, message); };
-  const lobby = () => everyone({ type: 'lobby', ...room.lobby() });
+  const tell = (code: string, message: object) => { for (const [socket, seat] of seats) if (seat.code === code) send(socket, message); };
+  /** What each room last said about itself, so that only changes are sent. */
+  const said = new Map<string, string>();
+  const lobbies = () => {
+    for (const [code, room] of registry.rooms()) {
+      const lobby = { type: 'lobby', code, ...room.lobby() }, text = JSON.stringify(lobby);
+      if (said.get(code) !== text) { said.set(code, text); tell(code, lobby); }
+    }
+    for (const code of said.keys()) if (!registry.room(code)) said.delete(code);
+  };
 
   const wss = new WebSocketServer({ port, maxPayload: MAX_MESSAGE });
   wss.on('connection', (socket) => {
@@ -27,35 +36,44 @@ export function startServer(port: number): Promise<RaceServer> {
       if (++heard > MAX_PER_SECOND) return socket.terminate();
       const m = parseClientMessage(String(data));
       if (!m) return;
-      const id = players.get(socket);
+      const seat = seats.get(socket);
       if (m.type === 'join') {
-        if (id !== undefined) return;
-        const joined = room.join(m.name, m.kart);
-        if (joined === null) return send(socket, { type: 'error', reason: 'The room is full or already racing.' });
-        players.set(socket, joined);
-        send(socket, { type: 'welcome', id: joined });
-        lobby();
-      } else if (id === undefined) return;
-      else if (m.type === 'start') { if (room.start(id)) { everyone({ type: 'snapshot', ...room.snapshot() }); lobby(); } }
-      else room.input(id, m.seq, m.keys);
+        if (seat) return;
+        const joined = registry.join(m.name, m.kart, m.room);
+        if (!joined) {
+          const reason = m.room === 'new' || m.room === 'quick' ? 'The server is full. Try again soon.'
+            : registry.room(m.room.toUpperCase()) ? 'That lobby is full or racing.' : 'No lobby has that code.';
+          return send(socket, { type: 'error', reason });
+        }
+        seats.set(socket, { code: joined.code, id: joined.id });
+        send(socket, { type: 'welcome', id: joined.id, code: joined.code });
+        said.delete(joined.code);
+        return lobbies();
+      }
+      const room = seat && registry.room(seat.code);
+      if (!seat || !room) return;
+      if (m.type === 'start') { if (room.start(seat.id)) tell(seat.code, { type: 'snapshot', ...room.snapshot() }); }
+      else if (m.type === 'settings') room.configure(seat.id, m);
+      else return room.input(seat.id, m.seq, m.keys);
+      lobbies();
     });
     socket.on('close', () => {
-      const id = players.get(socket);
-      if (id === undefined) return;
-      players.delete(socket);
-      room.leave(id);
-      lobby();
+      const seat = seats.get(socket);
+      if (!seat) return;
+      seats.delete(socket);
+      registry.leave(seat.code, seat.id);
+      lobbies();
     });
   });
 
-  let last = performance.now(), ticks = 0, phase = room.lobby().phase;
+  let last = performance.now(), ticks = 0;
   const timer = setInterval(() => {
     const now = performance.now(), dt = (now - last) / 1000;
     last = now;
-    room.tick(dt);
-    const next = room.lobby().phase;
-    if (next !== phase) { phase = next; lobby(); }
-    if (room.field() && ++ticks % SNAPSHOT_EVERY === 0) everyone({ type: 'snapshot', ...room.snapshot() });
+    registry.tick(dt);
+    lobbies();
+    if (++ticks % SNAPSHOT_EVERY === 0)
+      for (const [code, room] of registry.rooms()) if (room.field()) tell(code, { type: 'snapshot', ...room.snapshot() });
   }, TICK);
 
   return new Promise((resolve, reject) => {

@@ -6,7 +6,13 @@ import { keysToInput, RESET } from './protocol';
 import type { RaceWorld } from './raceWorld';
 
 export type Phase = 'lobby' | 'countdown' | 'racing' | 'results';
-export type Lobby = { host: number; players: { id: number; name: string; kart: string }[]; phase: Phase };
+export type Settings = { laps: 1 | 3 | 5; bots: boolean };
+export type Lobby = {
+  host: number; phase: Phase; settings: Settings;
+  /** A quick play room, which starts by itself. */
+  public: boolean;
+  players: { id: number; name: string; kart: string; score: number }[];
+};
 export type Snapshot = {
   phase: Phase;
   /** Seconds of countdown left. */
@@ -23,18 +29,21 @@ export type Snapshot = {
 };
 
 const SEATS = 8, COUNTDOWN = 3, MAX_FRAME = 0.25;
+/** Points for first place downward. */
+const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
 /** More waiting steps than this means the player has fallen behind: the old ones are dropped. */
 const MAX_WAITING = 30;
 /** The race ends this long after the first person finishes, whoever is still out. */
 const GRACE = 60;
 
-type Player = { id: number; name: string; kart: string; waiting: { seq: number; keys: number }[]; held: DriveInput; acked: number; newest: number };
+type Player = { id: number; name: string; kart: string; score: number; waiting: { seq: number; keys: number }[]; held: DriveInput; acked: number; newest: number };
 
 const idle: DriveInput = { throttle: false, brake: false, steer: 0 };
 
 /** One race room: who is in it, and the race the server referees. It knows nothing of the network. */
-export function createRoom(world: RaceWorld, options: { bots?: boolean } = {}) {
+export function createRoom(world: RaceWorld, options: { public?: boolean } = {}) {
   const players: Player[] = [];
+  let settings: Settings = { laps: 3, bots: true };
   let nextId = 1, phase: Phase = 'lobby', count = 0, pending = 0, steps = 0, sinceFirst = 0;
   let field: Field | null = null;
   /** The people in the running race, by kart number; null once they have left. */
@@ -49,12 +58,21 @@ export function createRoom(world: RaceWorld, options: { bots?: boolean } = {}) {
   return {
     field: () => field,
     empty: () => players.length === 0,
-    lobby: (): Lobby => ({ host: players[0]?.id ?? 0, phase, players: players.map(({ id, name, kart }) => ({ id, name, kart })) }),
+    lobby: (): Lobby => ({
+      host: players[0]?.id ?? 0, phase, settings, public: !!options.public,
+      players: players.map(({ id, name, kart, score }) => ({ id, name, kart, score })),
+    }),
+    /** The host's choices for the next race. */
+    configure(id: number, next: Settings): boolean {
+      if (players[0]?.id !== id || phase === 'countdown' || phase === 'racing') return false;
+      settings = { laps: next.laps, bots: next.bots };
+      return true;
+    },
     /** The new player's id, or null if the room is full or racing. */
     join(name: string, kart: string): number | null {
       if (players.length >= SEATS || phase === 'countdown' || phase === 'racing') return null;
       const spare = free(), wanted = designById(kart).id;
-      const player: Player = { id: nextId++, name, kart: spare.includes(wanted) ? wanted : spare[0], waiting: [], held: idle, acked: 0, newest: 0 };
+      const player: Player = { id: nextId++, name, kart: spare.includes(wanted) ? wanted : spare[0], score: 0, waiting: [], held: idle, acked: 0, newest: 0 };
       players.push(player);
       return player.id;
     },
@@ -69,8 +87,8 @@ export function createRoom(world: RaceWorld, options: { bots?: boolean } = {}) {
     /** Starts a race, if the host asks and none is running. */
     start(id: number): boolean {
       if (players[0]?.id !== id || phase === 'countdown' || phase === 'racing') return false;
-      const bots = options.bots === false ? 0 : SEATS - players.length;
-      field = createField(world.track, world.ground, world.limits, bots, players.length);
+      const bots = settings.bots ? SEATS - players.length : 0;
+      field = createField(world.track, world.ground, world.limits, bots, players.length, settings.laps);
       seats = [...players];
       const others = free();
       cast = [
@@ -115,7 +133,11 @@ export function createRoom(world: RaceWorld, options: { bots?: boolean } = {}) {
         if (phase !== 'racing') continue;
         const people = field.karts.filter((_, i) => seats[i]);
         if (people.some((k) => k.race.finished)) sinceFirst += STEP;
-        if (people.every((k) => k.race.finished) || sinceFirst >= GRACE) phase = 'results';
+        if (people.every((k) => k.race.finished) || sinceFirst >= GRACE) {
+          phase = 'results';
+          // people score by their place among everyone
+          standings(field.karts).forEach((kart, place) => { const p = seats[kart]; if (p) p.score += POINTS[place]; });
+        }
       }
     },
     snapshot(): Snapshot {

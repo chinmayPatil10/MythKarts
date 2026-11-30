@@ -15,8 +15,8 @@ test('the title shows the chosen kart, and its buttons ask for keys', () => {
   screens.title({ name: 'Helios Chariot', era: 'greek', index: 4, total: 12 });
   expect($('title').hidden).toBe(false);
   expect([$('kart').textContent, $('era').textContent, $('index').textContent]).toEqual(['Helios Chariot', 'Greek myth', '5 / 12']);
-  for (const name of ['prev', 'next', 'race']) $(name).click();
-  expect(picked).toEqual(['ArrowLeft', 'ArrowRight', 'Enter']);
+  for (const name of ['prev', 'next', 'race', 'online']) $(name).click();
+  expect(picked).toEqual(['ArrowLeft', 'ArrowRight', 'Enter', 'KeyO']);
   screens.title(null); expect($('title').hidden).toBe(true);
 });
 test('the countdown shows one big word at a time', () => {

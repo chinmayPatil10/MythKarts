@@ -20,9 +20,9 @@ test('two players join, the host starts, both receive the race, junk is ignored,
   const server = await startServer(0);
   try {
     const a = await client(server.port), b = await client(server.port);
-    a.send({ type: 'join', name: 'Ana', kart: 'bolt' }); expect((await a.next('welcome')).id).toBe(1);
+    a.send({ type: 'join', name: 'Ana', kart: 'bolt', room: 'new' }); const welcome = await a.next('welcome'); expect(welcome.id).toBe(1);
     b.send('garbage'); b.send({ type: 'teleport' }); b.send({ type: 'start' });
-    b.send({ type: 'join', name: 'Ben', kart: 'pod' }); expect((await b.next('welcome')).id).toBe(2);
+    b.send({ type: 'join', name: 'Ben', kart: 'pod', room: welcome.code }); expect((await b.next('welcome')).id).toBe(2);
     a.send({ type: 'start' });
     const first = await b.next('snapshot') as unknown as { phase: string; karts: unknown[] };
     expect(first.phase).toBe('countdown'); expect(first.karts.length).toBe(8);
@@ -38,7 +38,16 @@ test('an oversized message closes only that connection', async () => {
     const a = await client(server.port), b = await client(server.port);
     const closed = new Promise((done) => { a.socket.onclose = done; });
     a.send('x'.repeat(100_000)); await closed;
-    b.send({ type: 'join', name: 'Ben', kart: 'pod' }); expect((await b.next('welcome')).type).toBe('welcome');
+    b.send({ type: 'join', name: 'Ben', kart: 'pod', room: 'quick' }); expect((await b.next('welcome')).type).toBe('welcome');
     b.close();
+  } finally { await server.close(); }
+}, 20_000);
+test('a wrong code is answered with a reason', async () => {
+  const server = await startServer(0);
+  try {
+    const a = await client(server.port);
+    a.send({ type: 'join', name: 'Ana', kart: 'bolt', room: 'ZEUS-0000' });
+    expect((await a.next('error')).reason).toContain('code');
+    a.close();
   } finally { await server.close(); }
 }, 20_000);
